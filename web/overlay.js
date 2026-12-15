@@ -18,7 +18,7 @@ const FONTS = [["System", '-apple-system,BlinkMacSystemFont,"SF Pro Text",system
 const L = 38, GAP = 12;
 const DEFAULT_SETTINGS = {
   // last-resort copy of Resources/DefaultSettings.json (the app hands the real one to R.boot)
-  side: "right", pos: 100, open: "click", hideNames: true, size: 1, font: 0, theme: "dark", sync: { on: true, exclude: [] }, syncInterval: 30,
+  side: "right", pos: 100, open: "click", hideNames: true, size: 1, font: 0, theme: "dark", sync: { on: true, exclude: [] }, syncInterval: 30, menuBar: true,
   hideFromCapture: false, screen: 0, voiceLang: "", lang: "system",
   shortcuts: { open: { key: 45, mods: 6144, label: "⌃⌥N" }, hide: { key: 4, mods: 6144, label: "⌃⌥H" }, voice: { key: 49, mods: 6144, label: "⌃⌥Space" } }
 };

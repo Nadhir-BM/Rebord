@@ -231,6 +231,7 @@
 "Shortcut only" = "Raccourci seulement";
 "Shortcuts" = "Raccourcis";
 "Show everything" = "Tout afficher";
+"Show in the menu bar" = "Afficher dans la barre des menus";
 "Show notes tagged #rebord" = "Afficher les notes étiquetées #rebord";
 "Show the tutorial" = "Voir le tutoriel";
 "Show them again" = "Les réafficher";
@@ -291,6 +292,7 @@
 "Voice isn't available right now" = "La voix n'est pas disponible pour le moment";
 "WELCOME" = "BIENVENUE";
 "What's new" = "Nouveautés";
+"When it's hidden, open Rebord again from Applications to get to Settings, or use ⚙︎ in a note." = "Quand elle est masquée, rouvrez Rebord depuis Applications pour accéder aux Réglages, ou utilisez ⚙︎ dans une note.";
 "When Rebord starts, then twice a day." = "Au lancement de Rebord, puis deux fois par jour.";
 "Where Rebord lives on your Mac." = "Où Rebord vit sur votre Mac.";
 "Which screen the tabs live on." = "L'écran où vivent les onglets.";

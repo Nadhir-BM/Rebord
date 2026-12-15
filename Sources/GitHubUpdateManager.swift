@@ -524,7 +524,7 @@ final class GitHubUpdateManager: NSObject, ObservableObject {
 
     /// What Settings shows (it's HTML, so the state goes over as a dictionary).
     var info: [String: Any] {
-        var d: [String: Any] = ["installed": installedVersionLabel, "auto": autoCheckEnabled]
+        var d: [String: Any] = ["installed": installedVersionLabel, "build": currentAppBuild, "auto": autoCheckEnabled]
         if let l = lastChecked { d["lastChecked"] = l.timeIntervalSince1970 * 1000 }
         switch state {
         case .idle: d["state"] = "idle"
@@ -557,6 +557,24 @@ struct ReleaseNotes: Equatable {
     var blocks: [Block]
 
     /// Notes may carry "## English" and "## Français" sections: only the app language's one is kept.
+    /// As in DualStream: with an installed build, only the "### Build N" sections newer than it are kept
+    /// (all of them when none is newer, so the notes are never empty).
+    static func parse(_ markdown: String, language: String, newerThanBuild installed: Int?) -> ReleaseNotes {
+        let all = parse(markdown, language: language)
+        guard let installed else { return all }
+        var keep = true, anyBuild = false, kept: [Block] = []
+        for b in all.blocks {
+            if b.kind == .heading, let n = buildNumber(inHeading: b.text) { anyBuild = true; keep = n > installed }
+            if keep { kept.append(Block(id: kept.count, kind: b.kind, lead: b.lead, text: b.text)) }
+        }
+        return anyBuild && !kept.isEmpty ? ReleaseNotes(blocks: kept) : all
+    }
+
+    static func buildNumber(inHeading title: String) -> Int? {
+        guard let r = title.range(of: #"(?i)\bbuild\s+(\d+)"#, options: .regularExpression) else { return nil }
+        return Int(title[r].filter(\.isNumber))
+    }
+
     static func parse(_ markdown: String, language: String) -> ReleaseNotes {
         let lines = markdown.components(separatedBy: .newlines)
         let langHeads = ["english": "en", "français": "fr", "francais": "fr"]

@@ -68,7 +68,7 @@ struct UpdatePromptView: View {
                     .multilineTextAlignment(.center).foregroundStyle(.secondary)
                 if !notes.isEmpty {
                     ScrollView {
-                        ReleaseNotesView(notes: notes).frame(maxWidth: .infinity, alignment: .leading)
+                        ReleaseNotesView(notes: notes, installedBuild: updates.currentAppBuild).frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .frame(maxHeight: 220)
                     .padding(10)
@@ -134,8 +134,9 @@ struct UpdatePromptView: View {
 /// Rebord's notes carry an English and a French section).
 struct ReleaseNotesView: View {
     let notes: String
+    var installedBuild: Int? = nil
     var body: some View {
-        let parsed = ReleaseNotes.parse(notes, language: LocalizationTable.code)
+        let parsed = ReleaseNotes.parse(notes, language: LocalizationTable.code, newerThanBuild: installedBuild)
         VStack(alignment: .leading, spacing: 6) {
             ForEach(parsed.blocks) { b in
                 switch b.kind {

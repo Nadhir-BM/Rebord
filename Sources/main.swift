@@ -508,6 +508,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         dictation.locale = settings["voiceLang"] as? String ?? ""
         LocalizationManager.shared.set(settings["lang"] as? String ?? "system")
         phone.setInterval((settings["syncInterval"] as? Double) ?? 30)
+        status?.isVisible = settings["menuBar"] as? Bool ?? true
         phone.setEnabled((settings["sync"] as? [String: Any])?["on"] as? Bool ?? false)
         let tagged = settings["tagged"] as? [String: Any]
         phone.setTagged(tagged?["on"] as? Bool ?? false, tag: tagged?["tag"] as? String ?? "rebord")
@@ -727,6 +728,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     }
     @objc func menuTutorial() { showTutorial() }
     @objc func menuUpdates() { showSettings(section: "updates"); updates.checkForUpdates(manual: true) }
+
+    /// Opening Rebord again (from Applications, Spotlight, the Dock) shows Settings: the way back when
+    /// the menu bar icon is hidden.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showSettings(section: "general")
+        return false
+    }
 
     func applicationWillTerminate(_ n: Notification) {
         saveWork?.cancel()
