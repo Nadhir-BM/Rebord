@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="motion.css">
+<style>
+:root{--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;--accent:#2F7BF6;--ink:#E7E8EA;--muted:#8D9096;--side:#232527;--bg:#1C1E20;--group:#2A2C2F;--sep:rgba(255,255,255,.07)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:13px var(--sans);-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;overflow:hidden}
+button{font:inherit;color:inherit}
+.wrap{display:flex;height:100%}
+aside{width:206px;flex:none;background:var(--side);padding:44px 10px 12px;display:flex;flex-direction:column;border-right:1px solid rgba(0,0,0,.35)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;padding:0 8px 12px}
+.brand i{width:4px;height:14px;border-radius:2px;background:#F0B43C}
+.grp{font-size:10.5px;font-weight:600;color:#7D8086;padding:12px 8px 5px}
+.nav{display:flex;align-items:center;gap:9px;width:100%;border:0;background:none;padding:6px 8px;border-radius:6px;cursor:default;text-align:left;font-size:12.5px;color:#D7D8DB}
+.nav svg{width:14px;height:14px;flex:none;color:#A6A8AD}
+.nav.on{background:#35383C;color:#fff}
+.nav:hover:not(.on){background:rgba(255,255,255,.04)}
+.spacer{flex:1}
+.mini{display:flex;gap:9px;align-items:flex-start;width:100%;border:0;background:rgba(255,255,255,.035);border-radius:8px;padding:9px 10px;margin-top:8px;text-align:left;cursor:default}
+.mini b{display:block;font-size:11.5px;font-weight:600}
+.mini span{display:block;font-size:10.5px;color:var(--muted);margin-top:1px}
+.mini svg{width:13px;height:13px;flex:none;margin-top:1px;color:#5A9BF3}
+.quit{display:flex;gap:8px;align-items:center;border:0;background:none;padding:12px 8px 2px;color:#C9CACD;font-size:12px;cursor:default}
+.quit svg{width:13px;height:13px}
+main{flex:1;overflow:auto;padding:44px 34px 30px}
+h1{font-size:17px;font-weight:600;margin:0}
+.sub{color:var(--muted);font-size:11.5px;margin:3px 0 22px}
+.group{background:var(--group);border-radius:10px;padding:2px 14px;margin:0 0 18px;max-width:640px}
+.row{display:flex;align-items:center;gap:12px;min-height:50px;padding:9px 0;border-top:1px solid var(--sep)}
+.row:first-child{border-top:0}
+.row .ic{width:18px;color:#9EA1A7;flex:none;display:grid;place-items:center}
+.row .ic svg{width:15px;height:15px}
+.row .tx{flex:1;min-width:0}
+.row .tx b{display:block;font-weight:500;font-size:12.5px}
+.row .tx span{display:block;color:var(--muted);font-size:11px;margin-top:1px}
+.tog{width:32px;height:19px;border-radius:999px;border:0;background:#4A4D52;position:relative;cursor:default;flex:none;padding:0;transition:background .15s}
+.tog::after{content:"";position:absolute;left:2px;top:2px;width:15px;height:15px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.35);transition:transform .15s}
+.tog.on{background:var(--accent)}
+.tog.on::after{transform:translateX(13px)}
+.segs{display:flex;background:#3A3D41;border-radius:7px;padding:2px;flex:none}
+.segs button{border:0;background:none;padding:4px 13px;border-radius:5px;font-size:12px;color:#D4D5D8;cursor:default}
+.segs button.on{background:var(--accent);color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.slider{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:11px;flex:none}
+input[type=range]{-webkit-appearance:none;width:150px;height:4px;border-radius:2px;background:linear-gradient(to right,var(--accent) var(--p,50%),#4A4D52 var(--p,50%));outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+select{background:#3A3D41;color:#E7E8EA;border:0;border-radius:6px;padding:5px 8px;font:12px var(--sans);outline:none;max-width:220px}
+.btn{border:0;background:#3A3D41;border-radius:6px;padding:5px 12px;font-size:12px;cursor:default;color:#E7E8EA}
+.btn:hover{background:#45484D}
+.btn.rec{background:var(--accent);color:#fff}
+.btn.danger{color:#FF7A6B}
+kbd{font:500 12px var(--sans);background:#3A3D41;border-radius:6px;padding:4px 10px;min-width:80px;text-align:center;display:inline-block}
+/* search */
+.searchbar{display:flex;gap:10px;align-items:center;max-width:none;margin-bottom:14px}
+.sbox{flex:1;display:flex;align-items:center;gap:7px;background:#2A2C2F;border-radius:7px;padding:0 10px;height:30px}
+.sbox svg{width:13px;height:13px;color:#8D9096}
+.sbox input{flex:1;background:none;border:0;outline:none;color:#fff;font:13px var(--sans);-webkit-user-select:text}
+.res{display:flex;gap:14px;height:calc(100vh - 190px)}
+.list{width:230px;flex:none;overflow:auto;display:flex;flex-direction:column;gap:4px}
+.item{border:0;background:none;text-align:left;padding:8px 10px;border-radius:7px;cursor:default;border-left:3px solid var(--c)}
+.item.on{background:#33363A}
+.item .t{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:600}
+.item .t em{font-style:normal;font-weight:400;color:var(--muted);font-size:10.5px;white-space:nowrap}
+.item .s{font-size:11px;color:#B5B7BC;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .tag{font-size:10px;color:var(--muted)}
+mark{background:#F0B43C;color:#111;border-radius:2px;padding:0 1px}
+.preview{flex:1;background:#232527;border-radius:10px;padding:16px 20px;overflow:auto;-webkit-user-select:text;user-select:text}
+.preview h2{display:flex;align-items:center;gap:8px;font-size:13.5px;margin:0 0 12px}
+.preview h2 i{width:9px;height:9px;border-radius:50%;background:var(--c)}
+.preview .doc{font-size:13px;line-height:1.55}
+.preview .doc > div{position:relative;min-height:1.4em}
+.preview .doc > div.b{padding-left:14px}
+.preview .doc > div.b::before{content:"•";position:absolute;left:2px}
+.preview .doc > div.t{padding-left:22px}
+.preview .doc > div.t::before{content:"";position:absolute;left:0;top:3px;width:13px;height:13px;border:1.3px solid #8E9097;border-radius:4px}
+.preview .doc > div.t[data-done]{opacity:.45;text-decoration:line-through}
+.preview .doc > div.t[data-done]::before{background:var(--c);border-color:var(--c)}
+.preview .doc a{color:#8FB8EE}
+.empty{color:var(--muted);padding:30px 0;text-align:center}
+.arch{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--sep)}
+.arch:first-child{border-top:0}
+.arch i{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
+.arch .tx{flex:1;min-width:0}
+.arch .tx b{display:block;font-weight:500}
+.arch .tx span{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{display:flex;align-items:center;gap:10px;max-width:640px;margin:0 0 10px;min-height:28px}
+.bar .grow{flex:1;color:var(--muted);font-size:11.5px}
+.ck{width:16px;height:16px;flex:none;border-radius:4px;border:1.3px solid #6E7177;background:none;padding:0;position:relative;cursor:default}
+.ck.on{background:var(--accent);border-color:var(--accent)}
+.ck.on::after{content:"";position:absolute;left:4.5px;top:1.5px;width:4px;height:8px;border:solid #fff;border-width:0 1.8px 1.8px 0;transform:rotate(45deg)}
+.ck.part{background:var(--accent);border-color:var(--accent)}
+.ck.part::after{content:"";position:absolute;left:3px;right:3px;top:6.3px;height:1.8px;background:#fff;border-radius:1px}
+.selall{display:flex;align-items:center;gap:8px;border:0;background:none;color:#D7D8DB;font-size:12px;padding:0;cursor:default}
+.btn.danger.fill{background:#C2453A;color:#fff}
+.btn.danger.fill:hover{background:#D24E42}
+.btn:disabled{opacity:.4}
+.arch.sel{background:rgba(47,123,246,.10);margin:0 -14px;padding-left:14px;padding-right:14px}
+.arch{transition:background .15s,opacity .25s,transform .25s}
+.arch.leaving{opacity:0;transform:translateX(16px)}
+/* DualStream motion: sections fade in (easeOut .2), groups arrive with its spring, buttons answer like MyLaunch's */
+main.enter > *{animation:secIn var(--fade-panel) var(--ease-out) backwards}
+main.enter .group,main.enter .bar,main.enter .res{animation:rowIn var(--spring-dur) var(--spring) backwards;animation-delay:.03s}
+@keyframes secIn{from{opacity:0}}
+@keyframes rowIn{from{opacity:0;transform:scale(.96)}}
+.nav,.btn,.mini,.quit,.item,.segs button{transition:background-color var(--hover) var(--ease-out),opacity var(--press-out) var(--ease-out),transform var(--press-out) var(--ease-out)}
+.btn:active,.segs button:active,.mini:active,.item:active{opacity:.78;transform:scale(.975);transition-duration:var(--press-in)}
+.tog,.tog::after{transition-timing-function:var(--ease-in-out);transition-duration:var(--fade)}
+.row.upd{display:block;min-height:0;padding:10px 0;font-size:12.5px;color:#D7D8DB}
+.prog{height:5px;border-radius:3px;background:#3A3D41;margin-top:8px;overflow:hidden}
+.prog i{display:block;height:100%;border-radius:3px;background:#F0B43C;transition:width var(--spring-dur) var(--spring)}
+.spin{display:inline-block;width:11px;height:11px;margin:0 7px -1px 0;border:1.6px solid rgba(255,255,255,.25);border-top-color:#F0B43C;border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.okmark{color:#3DC46A;font-weight:700;margin-right:6px}
+.group.notes{padding:12px 14px;font-size:12.5px;line-height:1.5;-webkit-user-select:text;user-select:text}
+.group.notes .nh{font-weight:600;color:#fff;margin:8px 0 3px}.group.notes .nh:first-child{margin-top:0}
+.group.notes .nb{position:relative;padding-left:14px;color:#D7D8DB}.group.notes .nb::before{content:"•";position:absolute;left:2px;color:#8D9096}
+.group.notes .np{color:#B5B7BC}
+.syncdot{width:8px;height:8px;border-radius:50%;background:#6E7177;flex:none;align-self:flex-start;margin-top:4px}
+.syncdot.ok{background:#3DC46A}.syncdot.err{background:#FF6B5B}
+.syncdot.busy{background:var(--accent);animation:breathe 1.6s var(--ease-in-out) infinite}
+@keyframes breathe{50%{opacity:.35}}
+.errline{color:#FF8A7D}
+.help p{max-width:600px;line-height:1.6;color:#CFD0D3;margin:0 0 12px}
+.help b{color:#fff}
+.help kbd{min-width:0;padding:1px 6px;font-size:11.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside>
+    <div class="brand"><i></i>Rebord</div>
+    <div class="grp" data-i18n="Notes">Notes</div>
+    <button class="nav" data-s="search"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg><span data-i18n="Search notes">Search notes</span></button>
+    <button class="nav" data-s="stickies"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><rect x="2" y="2.5" width="9.5" height="11" rx="2"/><path d="M13.5 4v3M13.5 9v3" stroke-linecap="round" stroke-width="1.8"/></svg><span data-i18n="Stickies">Stickies</span></button>
+    <button class="nav" data-s="archived"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><rect x="2" y="2.6" width="12" height="3" rx=".8"/><path d="M3 5.6v7.1a.8.8 0 0 0 .8.8h8.4a.8.8 0 0 0 .8-.8V5.6M6.3 8.2h3.4" stroke-linecap="round"/></svg><span data-i18n="Archived">Archived</span></button>
+    <div class="grp" data-i18n="Settings">Settings</div>
+    <button class="nav" data-s="general"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="M6.9 1.6h2.2l.35 1.75 1.05.6 1.7-.57 1.1 1.9-1.35 1.18v1.2l1.35 1.18-1.1 1.9-1.7-.57-1.05.6-.35 1.75H6.9l-.35-1.75-1.05-.6-1.7.57-1.1-1.9L4.05 8.6V7.4L2.7 6.22l1.1-1.9 1.7.57 1.05-.6z"/><circle cx="8" cy="8" r="2"/></svg><span data-i18n="General">General</span></button>
+    <button class="nav" data-s="appearance"><svg viewBox="0 0 16 16"><text x="1" y="12.5" font-size="11" font-weight="600" fill="currentColor" font-family="-apple-system">Aa</text></svg><span data-i18n="Appearance">Appearance</span></button>
+    <button class="nav" data-s="iphone"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="4.5" y="1.5" width="7" height="13" rx="1.8"/><path d="M7 12.3h2" stroke-linecap="round"/></svg><span data-i18n="iPhone sync">iPhone sync</span></button>
+    <button class="nav" data-s="voice"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><rect x="5.6" y="1.6" width="4.8" height="8.4" rx="2.4"/><path d="M3.3 7.6a4.7 4.7 0 0 0 9.4 0M8 12.3v2.2"/></svg><span data-i18n="Voice">Voice</span></button>
+    <button class="nav" data-s="shortcuts"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><rect x="1.5" y="4" width="13" height="8.5" rx="1.5"/><path d="M4 7h1M7 7h1M10 7h2M4.5 10h7" stroke-linecap="round"/></svg><span data-i18n="Shortcuts">Shortcuts</span></button>
+    <button class="nav" data-s="updates"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.2v8M4.8 7.2L8 10.4l3.2-3.2M3 13.4h10"/></svg><span data-i18n="Updates">Updates</span></button>
+    <button class="nav" data-s="privacy"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.3 7V5a2.7 2.7 0 0 1 5.4 0v2"/></svg><span data-i18n="Privacy">Privacy</span></button>
+    <button class="nav" data-s="help"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><circle cx="8" cy="8" r="6"/><path d="M6.3 6.2a1.8 1.8 0 1 1 2.4 1.7c-.5.2-.7.6-.7 1.1v.4"/><circle cx="8" cy="11.4" r=".5" fill="currentColor"/></svg><span data-i18n="Help">Help</span></button>
+    <div class="spacer"></div>
+    <button class="mini" data-s="help"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><rect x="2" y="2.5" width="12" height="11" rx="2"/><path d="M5 6h6M5 9h4" stroke-linecap="round"/></svg><div><b data-i18n="How to use Rebord">How to use Rebord</b><span data-i18n="Step-by-step help">Step-by-step help</span></div></button>
+    <button class="mini" id="ver"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="6"/><path d="M8 5v3.5l2 1.3" stroke-linecap="round"/></svg><div><b id="vline">You have version 1.0</b><span data-i18n="Your notes stay on this Mac">Your notes stay on this Mac</span></div></button>
+    <button class="quit" id="quit"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><path d="M8 2v6M4.6 4.2a5 5 0 1 0 6.8 0"/></svg><span data-i18n="Quit Rebord">Quit Rebord</span></button>
+  </aside>
+  <main id="main"></main>
+</div>
+<script src="i18n.js"></script>
+<script>
+(() => {
+const post = m => { try { webkit.messageHandlers.app.postMessage(m); } catch (e) {} };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const $ = id => document.getElementById(id);
+let ST = null, EX = { screens: [], langs: [], login: false }, section = "general", first = true, recording = null, query = "", pick = null, selected = new Set(), confirmBulk = false, lastSection = null, confirmReset = false;
+
+const ICON = {
+  login: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><path d="M8 2v6M4.6 4.2a5 5 0 1 0 6.8 0"/></svg>',
+  side: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M12 5v2M12 9v2" stroke-linecap="round" stroke-width="1.8"/></svg>',
+  pos: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><path d="M8 2v12M5.5 4.5L8 2l2.5 2.5M5.5 11.5L8 14l2.5-2.5"/></svg>',
+  open: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="M4 2.5l8.5 5.2-3.8.8L7 12.3z"/></svg>',
+  eye: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></svg>',
+  screen: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><rect x="1.5" y="2.5" width="13" height="8.5" rx="1.2"/><path d="M5.5 14h5M8 11v3"/></svg>',
+  share: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><rect x="1.5" y="3" width="13" height="9" rx="1.2"/><path d="M2 14L14 2"/></svg>',
+  theme: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M8 2a6 6 0 0 1 0 12z" fill="currentColor"/></svg>',
+  size: '<svg viewBox="0 0 16 16"><text x="0" y="12.5" font-size="12" font-weight="600" fill="currentColor" font-family="-apple-system">A</text><text x="8.5" y="12.5" font-size="8" font-weight="600" fill="currentColor" font-family="-apple-system">A</text></svg>',
+  font: '<svg viewBox="0 0 16 16"><text x="2" y="12.5" font-size="12" font-style="italic" fill="currentColor" font-family="Georgia">F</text></svg>',
+  mic: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><rect x="5.6" y="1.6" width="4.8" height="8.4" rx="2.4"/><path d="M3.3 7.6a4.7 4.7 0 0 0 9.4 0M8 12.3v2.2"/></svg>',
+  key: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><rect x="1.5" y="4" width="13" height="8.5" rx="1.5"/><path d="M4 7h1M7 7h1M10 7h2M4.5 10h7" stroke-linecap="round"/></svg>',
+  phone: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="4.5" y="1.5" width="7" height="13" rx="1.8"/><path d="M7 12.3h2" stroke-linecap="round"/></svg>',
+  notes: '<svg viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="3" fill="#F5C33B"/><rect x="2" y="2" width="12" height="4" rx="2" fill="#F8D66A"/><path d="M4.5 8.5h7M4.5 11h5" stroke="#9A7A1E" stroke-width="1" stroke-linecap="round"/></svg>',
+  rem: '<svg viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="3" fill="#fff"/><circle cx="5" cy="6" r="1.1" fill="#3E8BF5"/><circle cx="5" cy="10" r="1.1" fill="#F5A53E"/><path d="M7.5 6h4.5M7.5 10h4.5" stroke="#8E9096" stroke-width="1" stroke-linecap="round"/></svg>',
+  lock: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.3 7V5a2.7 2.7 0 0 1 5.4 0v2"/></svg>'
+};
+const set = (key, value) => { if (ST) ST.settings[key] = value; post({ type: "settingsCmd", cmd: { type: "set", key, value } }); render(); };
+const row = (icon, title, sub, control) => `<div class="row"><div class="ic">${ICON[icon] || ""}</div><div class="tx"><b>${t(title)}</b>${sub ? `<span>${t(sub)}</span>` : ""}</div>${control}</div>`;
+const tog = (key, on) => `<button class="tog ${on ? "on" : ""}" data-tog="${key}"></button>`;
+const segs = (key, opts, val) => `<div class="segs" data-seg="${key}">` + opts.map(([v, l]) => `<button data-v="${v}" class="${String(val) === String(v) ? "on" : ""}">${t(l)}</button>`).join("") + "</div>";
+const head = (a, b) => `<h1>${t(a)}</h1><div class="sub">${t(b)}</div>`;
+const strip = html => { const d = document.createElement("div"); d.innerHTML = html || ""; return [...d.children].map(x => x.textContent).join("\n") || d.textContent; };
+const ago = at => { const m = Math.round((Date.now() - at) / 60000); if (m < 1) return t("just now"); if (m < 60) return m === 1 ? t("1 minute ago") : t("%@ minutes ago", m); const h = Math.round(m / 60); if (h < 24) return h === 1 ? t("1 hour ago") : t("%@ hours ago", h); const d = Math.round(h / 24); return d === 1 ? t("1 day ago") : t("%@ days ago", d); };
+
+function render() {
+  document.querySelectorAll(".nav").forEach(n => n.classList.toggle("on", n.dataset.s === section));
+  $("vline").textContent = t("You have version %@", EX.version || "1.0");
+  const m = $("main");
+  if (!ST) { m.innerHTML = head("Rebord", "Loading…"); return; }
+  const s = ST.settings;
+  let h = "";
+  if (section === "general") {
+    h = head("General", "Where Rebord lives on your Mac.") +
+      '<div class="group">' +
+      row("lang", "Language", "The language of Rebord. It changes right away.", segs("lang", [["system", "Same as my Mac"], ["en", "English"], ["fr", "Français"]], s.lang || "system")) +
+      row("login", "Open at login", "Start Rebord when you sign in.", `<button class="tog ${EX.login ? "on" : ""}" id="login"></button>`) +
+      row("side", "Screen side", "The side your tabs live on. You can also press and hold a tab to move them.", segs("side", [["right", "Right"], ["left", "Left"], ["top", "Top"], ["bottom", "Bottom"]], s.side)) +
+      row("pos", "Position", "Move the tabs along the side.", `<div class="slider">${s.side === "top" || s.side === "bottom" ? t("Left") : t("Top")}<input type="range" min="0" max="100" value="${Math.round(s.pos)}" id="pos" style="--p:${s.pos}%">${s.side === "top" || s.side === "bottom" ? t("Right") : t("Bottom")}</div>`) +
+      row("open", "Open a note", s.open === "hover" ? t("Hover on a name to open it.") : s.open === "click" ? t("Click a name to open it.") : t("Only with the shortcut %@.", esc(s.shortcuts.open.label)), segs("open", [["hover", "Hover"], ["click", "Click"], ["shortcut", "Shortcut only"]], s.open)) +
+      row("eye", "Hide names until I move to the side", "The tabs stay invisible until you move the mouse there. Due tasks still show.", tog("hideNames", s.hideNames)) +
+      (EX.screens.length > 1 ? row("screen", "Screen", "Which screen the tabs live on.", `<select id="screen">${EX.screens.map((n, i) => `<option value="${i}" ${+s.screen === i ? "selected" : ""}>${esc(n)}</option>`).join("")}</select>`) : "") +
+      "</div>" +
+      `<div class="bar" style="margin-top:4px"><span class="grow">${t("Defaults are the settings Rebord starts with. Your notes are not touched.")}</span>
+       <button class="btn ${confirmReset ? "danger fill" : ""}" id="resetSettings">${confirmReset ? t("Click again to restore") : t("Restore default settings")}</button></div>`;
+  } else if (section === "appearance") {
+    h = head("Appearance", "How your stickies look.") + '<div class="group">' +
+      row("theme", "Look", "Dark or light stickies.", segs("theme", [["dark", "Dark"], ["light", "Light"]], s.theme)) +
+      row("size", "Text size", "Bigger text makes the sticky a little wider.", segs("size", [[0, "Small"], [1, "Default"], [2, "Large"], [3, "Extra large"]], s.size)) +
+      row("font", "Font", "", segs("font", [[0, "System"], [1, "Serif"], [2, "Mono"]], s.font)) +
+      "</div>";
+  } else if (section === "voice") {
+    h = head("Voice", "Press the mic in a sticky and talk. Your words appear in the note.") + '<div class="group">' +
+      row("mic", "Language", "Your Mac turns your voice into text by itself. The first time you use a language, macOS may download it once.",
+        `<select id="vlang"><option value="">${t("Same as my Mac")}</option>${EX.langs.map(l => `<option value="${esc(l)}" ${s.voiceLang === l ? "selected" : ""}>${esc(l)}</option>`).join("")}</select>`) +
+      row("key", "Hold to talk from any app", "Hold the shortcut, talk, let go.", `<kbd>${esc(s.shortcuts.voice.label)}</kbd>`) +
+      "</div>";
+  } else if (section === "shortcuts") {
+    const sc = s.shortcuts;
+    const rec = id => `<button class="btn ${recording === id ? "rec" : ""}" data-rec="${id}">${recording === id ? t("Type a shortcut…") : esc(sc[id].label)}</button>`;
+    h = head("Shortcuts", "Work from any app. Click one to change it, then press the new keys. Esc cancels, Delete turns it off.") + '<div class="group">' +
+      row("key", "Open or close the last note", "", rec("open")) +
+      row("eye", "Hide everything", "Press again to bring it back.", rec("hide")) +
+      row("mic", "Hold to talk", "Writes into the last note.", rec("voice")) +
+      "</div>";
+  } else if (section === "iphone") {
+    const sy = s.sync || { on: false, exclude: [] }, st = EX.sync || {}, ns = new Set(EX.notSyncing || []);
+    const label = k => ({ off: t("Off"), asking: t("Asking for permission…"), ok: t("Up to date"), denied: k === "notes" ? t("Not allowed. Open System Settings → Privacy & Security → Automation, and allow Rebord to control Notes.") : t("Not allowed. Open System Settings → Privacy & Security → Reminders, and turn on Rebord."), error: k === "notes" ? t("Something went wrong. Is iCloud turned on for Notes?") : t("Something went wrong. Is iCloud turned on for Reminders?") }[st[k] || "off"]);
+    const ex = new Set(sy.exclude || []);
+    const tg = s.tagged || { on: false, tag: "rebord" };
+    const errText = st.lastError === "notes-denied" ? t("Rebord isn't allowed to use Notes. Open System Settings → Privacy & Security → Automation, and allow Rebord to control Notes.") : st.lastError;
+    const anyOn = sy.on || tg.on;
+    const syncLine = !anyOn ? t("Sync is off.") : st.syncing ? t("Syncing…") : st.lastSync ? t("Last synced %@", ago(st.lastSync)) : t("Not synced yet");
+    h = head("iPhone sync", "Your stickies on your iPhone, through Apple Notes and Reminders. Nothing to install.") +
+      `<div class="bar"><span class="syncdot ${!anyOn ? "" : errText ? "err" : st.syncing ? "busy" : "ok"}"></span><span class="grow">${esc(syncLine)}${errText ? '<br><span class="errline">' + esc(errText) + "</span>" : ""}</span>
+       <button class="btn" id="syncNow" ${anyOn && !st.syncing ? "" : "disabled"}>${t("Sync now")}</button></div>` +
+      '<div class="group">' +
+      row("phone", "Sync with iPhone", "Same Apple Account on both, with Notes and Reminders turned on in iCloud.", `<button class="tog ${sy.on ? "on" : ""}" id="syncOn"></button>`) +
+      (sy.on ? row("notes", "Writing → Apple Notes", t("In the “Rebord” folder.") + " " + esc(label("notes")), '<button class="btn" data-openapp="notes">' + t("Open Notes") + '</button>') +
+               row("rem", "Tasks → Apple Reminders", t("A “Rebord · name” list for each sticky, with real checkboxes.") + " " + esc(label("reminders")), '<button class="btn" data-openapp="reminders">' + t("Open Reminders") + '</button>') : "") +
+      "</div>" +
+      (sy.on ? '<div class="sub" style="margin:0 0 8px">' + t("Choose which stickies sync") + '</div><div class="group">' + (ST.stickies || []).map(n =>
+        `<div class="arch" style="--c:${esc(n.c)}"><i></i><div class="tx"><b>${esc(n.name)}</b><span>${ns.has(n.id) ? t("Not syncing: this note has photos, tables or files in Apple Notes. Remove them there to sync it again.") : ex.has(n.id) ? t("Stays on this Mac") : t("On your iPhone")}</span></div><button class="tog ${ex.has(n.id) ? "" : "on"}" data-syncpick="${esc(n.id)}"></button></div>`).join("") + "</div>" : "") +
+      '<div class="sub" style="margin:0 0 8px">' + t("Notes tagged in Apple Notes") + '</div><div class="group">' +
+      row("notes", "Show notes tagged #rebord", "Any note, in any folder, that contains #rebord appears on the side. Read-only: Rebord never changes it. Remove the tag and it leaves the side.", `<button class="tog ${tg.on ? "on" : ""}" id="taggedOn"></button>`) +
+      (tg.on ? row("phone", "Found", { off: t("Off"), asking: t("Asking for permission…"), ok: st.taggedCount === 1 ? t("1 tagged note") : t("%@ tagged notes", st.taggedCount || 0), denied: t("Not allowed. Open System Settings → Privacy & Security → Automation, and allow Rebord to control Notes."), error: t("Notes couldn't be read. Try Sync now.") }[st.tagged || "off"], "") : "") +
+      ((ST.ignoredNotes || []).length && tg.on ? row("eye", "Removed from the side", (ST.ignoredNotes.length === 1 ? t("1 tagged note is hidden.") : t("%@ tagged notes are hidden.", ST.ignoredNotes.length)), '<button class="btn" id="unignore">' + t("Show them again") + "</button>") : "") +
+      "</div>" +
+      `<div class="help"><p>${t("<b>How it works.</b> Write on your Mac and it appears in Notes on your iPhone. Tick a task on your iPhone and it's ticked here. A note you add in the Rebord folder in Notes becomes a new sticky.")}</p>
+       <p>${t("<b>iPhone not updating?</b> Check that both devices use the same Apple Account, that Notes and Reminders are on in iCloud settings, and that the Rebord folder is under iCloud, not “On My Mac”. Changes can take a few seconds.")}</p>
+       <p>${t("<b>Both changed?</b> If you're typing in a sticky on your Mac, the Mac version is kept. Otherwise the latest change wins. Writing synced from Notes comes back above the sticky's tasks.")}</p></div>`;
+  } else if (section === "updates") {
+    const u = EX.update || { state: "idle", installed: EX.version || "1.0" };
+    const st2 = u.state;
+    let stateHTML = "";
+    if (st2 === "checking") stateHTML = `<span class="spin"></span>${t("Checking…")}`;
+    else if (st2 === "upToDate") stateHTML = `<span class="okmark">✓</span>${t("Rebord is up to date.")}`;
+    else if (st2 === "available") stateHTML = `<b>${t("Rebord %@ is available.", esc(u.version))}</b>`;
+    else if (st2 === "downloading") stateHTML = `${t("Downloading…")} ${Math.round((u.progress || 0) * 100)} %<div class="prog"><i style="width:${Math.max(3, (u.progress || 0) * 100)}%"></i></div>`;
+    else if (st2 === "verifying") stateHTML = `<span class="spin"></span>${t("Checking the download…")}`;
+    else if (st2 === "ready") stateHTML = `<b>${t("Rebord %@ is ready to install.", esc(u.version))}</b>`;
+    else if (st2 === "installing") stateHTML = `<span class="spin"></span>${t("Installing…")}`;
+    else if (st2 === "error") stateHTML = `<span class="errline">${esc(u.message || "")}</span>`;
+    const btn = st2 === "available" ? `<button class="btn rec" id="updDownload">${t("Update")}</button>`
+      : st2 === "downloading" ? `<button class="btn" id="updCancel">${t("Cancel")}</button>`
+      : st2 === "ready" ? `<button class="btn rec" id="updInstall">${t("Install and restart")}</button>`
+      : `<button class="btn" id="updCheck" ${["checking", "verifying", "installing"].includes(st2) ? "disabled" : ""}>${t("Check now")}</button>`;
+    h = head("Updates", "Rebord updates itself from its GitHub page. Each download is checked before it's installed.") + '<div class="group">' +
+      row("key", t("Rebord %@", esc(u.installed)), u.lastChecked ? t("Checked %@", ago(u.lastChecked)) : t("Not checked yet"), btn) +
+      (stateHTML ? `<div class="row upd">${stateHTML}</div>` : "") +
+      row("eye", "Check for updates automatically", "When Rebord starts, then twice a day.", `<button class="tog ${u.auto !== false ? "on" : ""}" id="updAuto"></button>`) +
+      "</div>" +
+      (u.notes ? '<div class="sub" style="margin:0 0 8px">' + (st2 === "available" ? t("What's new") : t("Latest release notes")) + '</div><div class="group notes">' + notesHTML(u.notes) + "</div>" : "");
+  } else if (section === "privacy") {
+    h = head("Privacy", "Your notes stay on your Mac.") + '<div class="group">' +
+      row("lock", "Locked on your Mac", "Notes are encrypted on your Mac, with a key only your user account can read.", "") +
+      row("mic", "Nothing recorded", "Your voice is turned into text on your Mac. No audio is saved.", "") +
+      row("share", "Hide stickies from screen sharing and recordings", "", tog("hideFromCapture", s.hideFromCapture)) +
+      row("eye", "No account, no tracking", "Rebord never connects to the internet.", "") +
+      row("phone", "iPhone sync is optional", "Off until you turn it on. Then your writing is also kept in Apple Notes and your tasks in Apple Reminders, in your iCloud. Rebord only uses its own folder and lists.", "") +
+      "</div>";
+  } else if (section === "help") {
+    const sc = s.shortcuts;
+    h = head("How to use Rebord", "Step-by-step help.") + `<div class="bar"><span class="grow">${t("A short tour of Rebord, on the real tabs.")}</span><button class="btn rec" id="replayTour">${t("Show the tutorial")}</button></div><div class="help">
+      <p>${t("<b>Open a note.</b> Move your mouse to the side of the screen where your tabs are. Each tab shows its name. Click a name and the note slides out. Click outside it, or press Esc, and it tucks back. Or press %@ from any app.", "<kbd>" + esc(sc.open.label) + "</kbd>")}</p>
+      <p>${t("<b>New sticky.</b> Touch the side and choose <b>New sticky</b>, or open a note and click the <b>+</b> tab just below your other tabs.")}</p>
+      <p>${t("<b>Tasks.</b> Click <b>Add task</b>, or type <kbd>[]</kbd> and a space at the start of a line. Type <kbd>-</kbd> and a space for a bullet. Click a box to tick it. Drag the dots on the left of a line to move it.")}</p>
+      <p>${t("<b>Reminders.</b> Give a task a time, like “Call mom tomorrow 5pm” or “Send the invoice today at 10:58am”. When it's time, that note's tab glows on the side of your screen until you tick it. If the note is open, the note glows instead.")}</p>
+      <p>${t("<b>Format.</b> Select text to make it bold or italic, turn lines into bullets or change the alignment.")}</p>
+      <p>${t("<b>Talk.</b> Press the mic and talk. Or hold %@ from any app.", "<kbd>" + esc(sc.voice.label) + "</kbd>")}</p>
+      <p>${t("<b>Any side.</b> Press and hold a tab, then move the tabs anywhere. Let go and they land on the nearest edge: left, right, top or bottom.")}</p>
+      <p>${t("<b>Colour.</b> Click the dot by a note's name to pick its colour. <b>Pin</b> keeps a note open. <b>Archive</b> puts it away; find it again in Archived or Search notes.")}</p>
+      <p>${t("<b>Hide everything.</b> Press %@, and again to bring it back.", "<kbd>" + esc(sc.hide.label) + "</kbd>")}</p></div>`;
+  } else if (section === "stickies") {
+    const list = ST.stickies || [];
+    selected = new Set([...selected].filter(id => list.some(n => n.id === id)));
+    const all = list.length && selected.size === list.length, some = selected.size > 0;
+    h = head("Stickies", "Your notes on the side. Tick the ones you want to remove, or archive one to keep it out of the way.") +
+      `<div class="bar"><button class="selall" id="selAll"><span class="ck ${all ? "on" : some ? "part" : ""}"></span>${t("Select all")}</button>
+       <span class="grow">${some ? t("%@ selected", selected.size) : list.length === 1 ? t("1 sticky") : t("%@ stickies", list.length)}</span>
+       <button class="btn" id="bulkArchive" ${some ? "" : "disabled"}>${t("Archive")}</button>
+       <button class="btn danger ${confirmBulk ? "fill" : ""}" id="bulkDelete" ${some ? "" : "disabled"}>${confirmBulk ? t("Delete %@ forever?", selected.size) : t("Delete")}</button></div>` +
+      (list.length ? '<div class="group">' + list.map(n => `<div class="arch ${selected.has(n.id) ? "sel" : ""}" data-row="${esc(n.id)}" style="--c:${esc(n.c)}">
+        <span class="ck ${selected.has(n.id) ? "on" : ""}" data-pick="${esc(n.id)}"></span><i></i>
+        <div class="tx"><b>${esc(n.name)}</b><span>${esc(strip(n.html).replace(/\n+/g, " · ").slice(0, 120) || t("Empty"))} · ${ago(n.updated || n.created)}</span></div>
+        <button class="btn" data-archive="${esc(n.id)}">${t("Archive")}</button><button class="btn danger" data-delsticky="${esc(n.id)}">${t("Delete")}</button></div>`).join("") + "</div>"
+        : '<div class="empty">' + t("No stickies.") + '</div>') +
+      '<div class="sub" style="margin-top:4px">' + t("Deleting can't be undone. If every sticky is deleted, a new empty one appears on the side.") + '</div>';
+  } else if (section === "archived") {
+    const a = ST.archived || [];
+    h = head("Archived", "Notes you put away. Restore one to bring it back to the side.") +
+      (a.length ? '<div class="group">' + a.map(n => `<div class="arch" style="--c:${esc(n.c)}"><i></i><div class="tx"><b>${esc(n.name)}</b><span>${esc(strip(n.html).slice(0, 120) || t("Empty"))}</span></div>
+        <button class="btn" data-restore="${esc(n.id)}">${t("Restore")}</button><button class="btn danger" data-del="${esc(n.id)}">${t("Delete")}</button></div>`).join("") + "</div>"
+        : '<div class="empty">' + t("Nothing archived.") + '</div>');
+  } else if (section === "search") {
+    h = head("Search notes", "Find your active and archived notes.") +
+      `<div class="searchbar"><div class="sbox"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg><input id="q" placeholder="${t("Search")}" value="${esc(query)}" spellcheck="false"></div>
+       <button class="btn" id="openSide">${t("Open on the side")}</button></div><div class="res"><div class="list" id="list"></div><div class="preview" id="preview"></div></div>`;
+  }
+  m.innerHTML = h;
+  if (section !== lastSection) {      // animate only when you move to another section
+    lastSection = section;
+    m.classList.remove("enter"); void m.offsetWidth; m.classList.add("enter");
+  }
+  if (section === "search") { renderResults(); const q = $("q"); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+}
+
+// GitHub release notes (Markdown) as headings and bullets; only the section for the app's language
+function notesHTML(md) {
+  const lines = md.split(/\r?\n/), want = i18n.code === "fr" ? "fr" : "en";
+  const heads = { "english": "en", "français": "fr", "francais": "fr" };
+  let sec = null, has = false, out = [];
+  lines.forEach(raw => {
+    const l = raw.trim();
+    const m = /^#+\s*(.+)$/.exec(l);
+    if (m && heads[m[1].replace(/[*_`]/g, "").trim().toLowerCase()]) { sec = heads[m[1].replace(/[*_`]/g, "").trim().toLowerCase()]; has = true; return; }
+    if (!has || sec === want) out.push(l);
+  });
+  const inline = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`(.+?)`/g, "$1").replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
+  return out.filter(l => l && l !== "---").map(l => {
+    if (/^#+\s/.test(l)) return `<div class="nh">${inline(l.replace(/^#+\s*/, ""))}</div>`;
+    if (/^[-*•]\s/.test(l)) return `<div class="nb">${inline(l.slice(2))}</div>`;
+    return `<div class="np">${inline(l)}</div>`;
+  }).join("");
+}
+
+function allNotes() {
+  return [...(ST.stickies || []).map(n => ({ n, archived: false })), ...(ST.archived || []).map(n => ({ n, archived: true }))];
+}
+function renderResults() {
+  const list = $("list"), prev = $("preview"); if (!list) return;
+  const q = query.trim().toLowerCase();
+  const hits = allNotes().filter(({ n }) => !q || (n.name + "\n" + strip(n.html)).toLowerCase().includes(q))
+    .sort((a, b) => (b.n.updated || 0) - (a.n.updated || 0));
+  if (!hits.find(h => h.n.id === pick)) pick = hits[0] ? hits[0].n.id : null;
+  const mark = t => { const e = esc(t); if (!q) return e; const i = t.toLowerCase().indexOf(q); if (i < 0) return e; return esc(t.slice(0, i)) + "<mark>" + esc(t.slice(i, i + q.length)) + "</mark>" + esc(t.slice(i + q.length)); };
+  list.innerHTML = hits.length ? hits.map(({ n, archived }) => {
+    const text = strip(n.html).replace(/\n+/g, " · ");
+    const i = q ? text.toLowerCase().indexOf(q) : 0;
+    const snip = i > 30 ? "…" + text.slice(i - 20, i + 60) : text.slice(0, 80);
+    return `<button class="item ${n.id === pick ? "on" : ""}" data-id="${esc(n.id)}" style="--c:${esc(n.c)}"><div class="t"><span>${mark(n.name)}</span><em>${ago(n.updated || n.created)}</em></div><div class="s">${mark(snip) || t("Empty")}</div>${archived ? '<div class="tag">' + t("Archived") + '</div>' : ""}</button>`;
+  }).join("") : '<div class="empty">' + t("No notes found.") + '</div>';
+  const hit = hits.find(h => h.n.id === pick);
+  if (hit) {
+    const div = document.createElement("div"); div.innerHTML = hit.n.html || "";
+    div.querySelectorAll("*").forEach(el => { [...el.attributes].forEach(a => { if (!["class", "data-done", "href", "style"].includes(a.name)) el.removeAttribute(a.name); }); });
+    prev.style.setProperty("--c", hit.n.c);
+    prev.innerHTML = `<h2><i></i>${esc(hit.n.name)}</h2><div class="doc"></div>`;
+    prev.querySelector(".doc").append(...div.childNodes);
+    $("openSide").disabled = false;
+    $("openSide").textContent = hit.archived ? t("Restore and open") : t("Open on the side");
+  } else { prev.innerHTML = ""; $("openSide").disabled = true; }
+}
+
+document.addEventListener("click", e => {
+  const nav = e.target.closest("[data-s]"); if (nav) { section = nav.dataset.s; render(); return; }
+  const t = e.target.closest("[data-tog]"); if (t) { set(t.dataset.tog, !t.classList.contains("on")); return; }
+  const sg = e.target.closest(".segs button");
+  if (sg) { const k = sg.parentNode.dataset.seg; let v = sg.dataset.v; if (["size", "font"].includes(k)) v = +v; set(k, v); return; }
+  if (e.target.id === "login") { EX.login = !EX.login; post({ type: "openAtLogin", on: EX.login }); render(); return; }
+  if (e.target.id === "quit" || e.target.closest("#quit")) { post({ type: "quit" }); return; }
+  const rec = e.target.closest("[data-rec]");
+  if (rec) { recording = rec.dataset.rec; post({ type: "recordShortcut", id: recording }); render(); return; }
+  const it = e.target.closest(".item"); if (it) { pick = it.dataset.id; renderResults(); return; }
+  if (e.target.id === "openSide" && pick) {
+    const archived = (ST.archived || []).some(n => n.id === pick);
+    post({ type: "settingsCmd", cmd: archived ? { type: "restore", id: pick, open: true } : { type: "open", id: pick } });
+    return;
+  }
+  if (e.target.id === "replayTour") { post({ type: "tutorial" }); return; }
+  if (e.target.id === "updCheck") { EX.update = Object.assign({}, EX.update, { state: "checking" }); render(); post({ type: "updateCheck" }); return; }
+  if (e.target.id === "updDownload") { post({ type: "updateDownload" }); return; }
+  if (e.target.id === "updCancel") { post({ type: "updateCancel" }); return; }
+  if (e.target.id === "updInstall") { post({ type: "updateInstall" }); return; }
+  if (e.target.id === "updAuto") { const on = !(EX.update && EX.update.auto !== false); EX.update = Object.assign({}, EX.update, { auto: on }); post({ type: "updateAuto", on }); render(); return; }
+  if (e.target.id === "unignore") { ST.ignoredNotes = []; post({ type: "settingsCmd", cmd: { type: "unignoreNotes" } }); render(); return; }
+  if (e.target.id === "syncNow") { EX.sync = Object.assign({}, EX.sync, { syncing: true }); render(); post({ type: "syncNow" }); return; }
+  if (e.target.id === "taggedOn") { const tg = Object.assign({ on: false, tag: "rebord" }, ST.settings.tagged || {}); tg.on = !tg.on; set("tagged", tg); return; }
+  if (e.target.id === "syncOn") { const sy = Object.assign({ on: false, exclude: [] }, ST.settings.sync || {}); sy.on = !sy.on; set("sync", sy); return; }
+  const sp = e.target.closest("[data-syncpick]");
+  if (sp) { const sy = Object.assign({ on: true, exclude: [] }, ST.settings.sync || {}); const ex = new Set(sy.exclude || []); const id = sp.dataset.syncpick; ex.has(id) ? ex.delete(id) : ex.add(id); sy.exclude = [...ex]; set("sync", sy); return; }
+  const oa = e.target.closest("[data-openapp]"); if (oa) { post({ type: "syncOpen", app: oa.dataset.openapp }); return; }
+  if (e.target.id === "resetSettings") {
+    if (!confirmReset) { confirmReset = true; render(); setTimeout(() => { if (confirmReset) { confirmReset = false; render(); } }, 3000); return; }
+    confirmReset = false; post({ type: "settingsCmd", cmd: { type: "resetSettings" } }); return;
+  }
+  if (e.target.closest("#selAll")) {
+    const ids = (ST.stickies || []).map(n => n.id);
+    selected = selected.size === ids.length ? new Set() : new Set(ids); confirmBulk = false; render(); return;
+  }
+  const pk = e.target.closest("[data-pick]") || (e.target.closest("[data-row]") && !e.target.closest("button") ? e.target.closest("[data-row]") : null);
+  if (pk) { const id = pk.dataset.pick || pk.dataset.row; selected.has(id) ? selected.delete(id) : selected.add(id); confirmBulk = false; render(); return; }
+  const gone = (ids, cmd) => {
+    ids.forEach(id => document.querySelector(`[data-row="${CSS.escape(id)}"]`)?.classList.add("leaving"));
+    setTimeout(() => post({ type: "settingsCmd", cmd }), 220);
+  };
+  if (e.target.id === "bulkArchive" && selected.size) { const ids = [...selected]; selected = new Set(); confirmBulk = false; gone(ids, { type: "archiveStickies", ids }); return; }
+  if (e.target.id === "bulkDelete" && selected.size) {
+    if (!confirmBulk) { confirmBulk = true; render(); setTimeout(() => { if (confirmBulk) { confirmBulk = false; render(); } }, 3000); return; }
+    const ids = [...selected]; selected = new Set(); confirmBulk = false; gone(ids, { type: "deleteStickies", ids }); return;
+  }
+  const ar = e.target.closest("[data-archive]"); if (ar) { gone([ar.dataset.archive], { type: "archiveStickies", ids: [ar.dataset.archive] }); return; }
+  const ds = e.target.closest("[data-delsticky]");
+  if (ds) {
+    if (ds.dataset.sure) { gone([ds.dataset.delsticky], { type: "deleteStickies", ids: [ds.dataset.delsticky] }); }
+    else { ds.dataset.sure = "1"; ds.textContent = t("Delete forever?"); ds.classList.add("fill"); setTimeout(() => { if (ds.isConnected) { delete ds.dataset.sure; ds.textContent = t("Delete"); ds.classList.remove("fill"); } }, 2500); }
+    return;
+  }
+  const rs = e.target.closest("[data-restore]"); if (rs) { post({ type: "settingsCmd", cmd: { type: "restore", id: rs.dataset.restore } }); return; }
+  const dl = e.target.closest("[data-del]");
+  if (dl) {
+    if (dl.dataset.sure) { post({ type: "settingsCmd", cmd: { type: "deleteArchived", id: dl.dataset.del } }); }
+    else { dl.dataset.sure = "1"; dl.textContent = t("Delete forever?"); setTimeout(() => { if (dl.isConnected) { delete dl.dataset.sure; dl.textContent = t("Delete"); } }, 2500); }
+  }
+});
+document.addEventListener("input", e => {
+  if (e.target.id === "q") { query = e.target.value; renderResults(); }
+  if (e.target.id === "pos") { e.target.style.setProperty("--p", e.target.value + "%"); ST.settings.pos = +e.target.value; post({ type: "settingsCmd", cmd: { type: "set", key: "pos", value: +e.target.value } }); }
+});
+document.addEventListener("change", e => {
+  if (e.target.id === "screen") set("screen", +e.target.value);
+  if (e.target.id === "vlang") set("voiceLang", e.target.value);
+});
+
+window.S = {
+  state(st, ex) {
+    ST = st; Object.assign(EX, ex || {});
+    if (first && EX.section) { section = EX.section; first = false; }
+    if (recording && ST && ST.settings.shortcuts[recording] && ex === undefined) {}
+    if (section === "search" && document.activeElement && document.activeElement.id === "q") { renderResults(); return; }
+    if (document.activeElement && document.activeElement.id === "pos") return;
+    recording = null;
+    render();
+  },
+  go(s) { section = s; first = false; render(); },
+  recorded() { recording = null; render(); }
+};
+addEventListener("langchange", () => render());
+render();
+post({ type: "screens" });
+})();
+</script>
+</body>
+</html>

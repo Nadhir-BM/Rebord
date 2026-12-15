@@ -1,0 +1,6 @@
+/* Rebord — messages des autorisations macOS */
+"NSMicrophoneUsageDescription" = "Rebord n'écoute que lorsque vous appuyez sur le micro, pour transformer votre voix en texte sur votre Mac.";
+"NSSpeechRecognitionUsageDescription" = "Rebord transforme votre voix en texte sur votre Mac. Aucun son n'est enregistré.";
+"NSRemindersFullAccessUsageDescription" = "Avec la synchro iPhone, Rebord range les tâches de chaque note dans sa propre liste de Rappels, pour que vous puissiez les cocher sur votre iPhone.";
+"NSRemindersUsageDescription" = "Avec la synchro iPhone, Rebord range les tâches de chaque note dans sa propre liste de Rappels, pour que vous puissiez les cocher sur votre iPhone.";
+"NSAppleEventsUsageDescription" = "Avec la synchro iPhone, Rebord garde votre texte dans un dossier Rebord de Notes, pour que vous puissiez le lire et le modifier sur votre iPhone.";

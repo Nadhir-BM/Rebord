@@ -1,0 +1,22 @@
+/* Rebord motion tokens — the same curves as Sources/AnimationManager.swift.
+   DualStream: spring(response .45, damping .86) and easeOut .20–.25 s.
+   MyLaunch tutorial: spring(response .46, damping .95), easeOut .08 / .22 / .24 s.
+   SwiftUI's spring is sampled into linear() (Motion.cssLinear), so it moves exactly the same way.
+   SwiftUI easeOut / easeIn / easeInOut are cubic-bezier(0,0,.58,1) / (.42,0,1,1) / (.42,0,.58,1). */
+:root{
+  --spring:linear(0, 0.0218, 0.0766, 0.1518, 0.2379, 0.3277, 0.4165, 0.501, 0.579, 0.6495, 0.7119, 0.7663, 0.8129, 0.8524, 0.8854, 0.9125, 0.9347, 0.9524, 0.9665, 0.9775, 0.9859, 0.9922, 0.9968, 1.0001, 1.0023, 1.0038, 1.0046, 1.005, 1.005, 1.0048, 1.0045, 1.0041, 1.0037, 1.0032, 1.0028, 1.0024, 1.002, 1.0017, 1.0014, 1.0011, 1);
+  --spring-dur:.637s;
+  --move:linear(0, 0.0166, 0.0588, 0.1175, 0.1857, 0.2584, 0.3319, 0.4036, 0.4719, 0.5357, 0.5944, 0.6477, 0.6956, 0.7383, 0.776, 0.8092, 0.8381, 0.8631, 0.8847, 0.9033, 0.9192, 0.9327, 0.9442, 0.9539, 0.962, 0.9688, 0.9745, 0.9793, 0.9832, 0.9864, 0.9891, 0.9913, 0.9931, 0.9945, 0.9957, 0.9967, 0.9974, 0.998, 0.9985, 0.9989, 1);
+  --move-dur:.567s;
+  --ease-out:cubic-bezier(0,0,.58,1);
+  --ease-in:cubic-bezier(.42,0,1,1);
+  --ease-in-out:cubic-bezier(.42,0,.58,1);
+  --fade:.2s;          /* DualStream dismiss */
+  --fade-panel:.25s;   /* DualStream overlay */
+  --press-in:.08s;     /* buttons pressed (MyLaunch) */
+  --press-out:.18s;
+  --hover:.15s;
+}
+@media (prefers-reduced-motion:reduce){
+  :root{--spring-dur:.15s;--move-dur:.15s}
+}

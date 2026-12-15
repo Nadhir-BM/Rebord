@@ -1,0 +1,38 @@
+{
+  "font": 0,
+  "hideFromCapture": false,
+  "hideNames": true,
+  "lang": "system",
+  "open": "click",
+  "pos": 100,
+  "screen": 0,
+  "shortcuts": {
+    "hide": {
+      "key": 4,
+      "label": "⌃⌥H",
+      "mods": 6144
+    },
+    "open": {
+      "key": 45,
+      "label": "⌃⌥N",
+      "mods": 6144
+    },
+    "voice": {
+      "key": 49,
+      "label": "⌃⌥Space",
+      "mods": 6144
+    }
+  },
+  "side": "right",
+  "size": 1,
+  "sync": {
+    "exclude": [],
+    "on": true
+  },
+  "tagged": {
+    "on": true,
+    "tag": "rebord"
+  },
+  "theme": "dark",
+  "voiceLang": ""
+}

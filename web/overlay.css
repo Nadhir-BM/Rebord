@@ -1,0 +1,418 @@
+/* Rebord overlay. All sizes are in points (1 CSS px = 1 pt on the Mac screen). */
+:root{
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif;
+  --ink:#E4E4E6; --muted:#9A9CA2; --line:rgba(255,255,255,.075);
+  --card:#1D1E23; --chip:rgba(255,255,255,.05); --chip-h:rgba(255,255,255,.09);
+  --c:#F0B43C;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:transparent;font-family:var(--sans);-webkit-font-smoothing:antialiased;
+  -webkit-user-select:none;user-select:none;cursor:default}
+button{font:inherit;color:inherit}
+#desk{position:fixed;inset:0}
+#desk.hidden{display:none}
+
+/* ───────── tabs on the edge ───────── */
+.pills{position:fixed;display:flex;gap:12px;z-index:3}
+.pill{flex:none;border:0;padding:0;position:relative;cursor:pointer;
+  transition:width var(--spring-dur) var(--spring),height var(--spring-dur) var(--spring),opacity .25s ease,transform var(--spring-dur) var(--spring),filter .2s}
+[data-side=right] .pills{flex-direction:column;align-items:flex-end}
+[data-side=left] .pills{flex-direction:column;align-items:flex-start}
+[data-side=top] .pills{flex-direction:row;align-items:flex-start}
+[data-side=bottom] .pills{flex-direction:row;align-items:flex-end}
+[data-side=right] .pill,[data-side=left] .pill{width:8px;height:38px}
+[data-side=top] .pill,[data-side=bottom] .pill{width:38px;height:8px}
+[data-side=right] .pill{border-radius:6px 0 0 6px}
+[data-side=left] .pill{border-radius:0 6px 6px 0}
+[data-side=top] .pill{border-radius:0 0 6px 6px}
+[data-side=bottom] .pill{border-radius:6px 6px 0 0}
+[data-side=right] .pill.on,[data-side=left] .pill.on{width:12px}
+[data-side=top] .pill.on,[data-side=bottom] .pill.on{height:12px}
+#desk.open .pill:not(.on):not(.due){opacity:.3}
+#desk.hidenames:not(.near):not(.open):not(.peeking) .pill:not(.due){opacity:0}
+.pill.plus{background:none!important;display:grid;color:rgba(242,242,243,.75);opacity:0;pointer-events:none}
+.pill.plus svg{width:11px;height:11px}
+[data-side=right] .pill.plus{place-items:center end;padding-right:1px}
+[data-side=left] .pill.plus{place-items:center start;padding-left:1px}
+[data-side=top] .pill.plus{place-items:start center;padding-top:1px}
+[data-side=bottom] .pill.plus{place-items:end center;padding-bottom:1px}
+#desk.open .pill.plus{opacity:1;pointer-events:auto;width:14px;height:38px}
+[data-side=top]#desk.open .pill.plus,[data-side=bottom]#desk.open .pill.plus{width:38px;height:14px}
+#desk.open .pill.plus.hov{color:#fff}
+
+/* due: the tab glows in its colour and nudges out until the task is ticked */
+[data-side=right] .pill.due,[data-side=left] .pill.due{width:14px}
+[data-side=top] .pill.due,[data-side=bottom] .pill.due{height:14px}
+.pill.due{opacity:1;animation:glowbig 1.6s ease-in-out infinite,var(--bounce) 2.5s ease-in-out infinite}
+[data-side=right]{--bounce:bounceR}[data-side=left]{--bounce:bounceL}[data-side=top]{--bounce:bounceT}[data-side=bottom]{--bounce:bounceB}
+@keyframes glowbig{0%,100%{box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 10px 2px var(--c),0 0 24px 6px color-mix(in srgb,var(--c) 55%,transparent)}
+  50%{box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 4px 1px var(--c),0 0 12px 2px color-mix(in srgb,var(--c) 35%,transparent)}}
+@keyframes bounceR{0%,80%,100%{transform:translateX(0)}84%{transform:translateX(-14px)}88%{transform:translateX(0)}92%{transform:translateX(-8px)}96%{transform:translateX(0)}}
+@keyframes bounceL{0%,80%,100%{transform:translateX(0)}84%{transform:translateX(14px)}88%{transform:translateX(0)}92%{transform:translateX(8px)}96%{transform:translateX(0)}}
+@keyframes bounceT{0%,80%,100%{transform:translateY(0)}84%{transform:translateY(14px)}88%{transform:translateY(0)}92%{transform:translateY(8px)}96%{transform:translateY(0)}}
+@keyframes bounceB{0%,80%,100%{transform:translateY(0)}84%{transform:translateY(-14px)}88%{transform:translateY(0)}92%{transform:translateY(-8px)}96%{transform:translateY(0)}}
+.pills.hello .pill:not(.plus){animation:var(--hello) .9s ease-out 1 backwards}
+.pills.hello .pill:nth-child(2){animation-delay:.08s}.pills.hello .pill:nth-child(3){animation-delay:.16s}
+.pills.hello .pill:nth-child(4){animation-delay:.24s}.pills.hello .pill:nth-child(5){animation-delay:.32s}
+[data-side=right]{--hello:helloR}[data-side=left]{--hello:helloL}[data-side=top]{--hello:helloT}[data-side=bottom]{--hello:helloB}
+@keyframes helloR{30%{transform:translateX(-10px)}60%{transform:translateX(0)}78%{transform:translateX(-4px)}100%{transform:none}}
+@keyframes helloL{30%{transform:translateX(10px)}60%{transform:translateX(0)}78%{transform:translateX(4px)}100%{transform:none}}
+@keyframes helloT{30%{transform:translateY(10px)}60%{transform:translateY(0)}78%{transform:translateY(4px)}100%{transform:none}}
+@keyframes helloB{30%{transform:translateY(-10px)}60%{transform:translateY(0)}78%{transform:translateY(-4px)}100%{transform:none}}
+
+/* dragging the tabs to another side */
+.zone{position:fixed;pointer-events:none;opacity:0;transition:opacity .15s;z-index:1}
+#desk.dragging .zone{opacity:1}
+#desk.dragging .pill{box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 14px 3px var(--c)}
+
+/* ───────── names, when you touch the side ───────── */
+.peek{position:fixed;display:flex;flex-direction:column;gap:12px;z-index:4;pointer-events:none}
+[data-side=right] .peek{align-items:flex-end}
+[data-side=left] .peek{align-items:flex-start}
+[data-side=top] .peek,[data-side=bottom] .peek{gap:8px;align-items:stretch}
+.pk{height:38px;display:flex;align-items:center;opacity:0;transition:opacity .12s ease-in,transform .14s ease-in}
+[data-side=right] .pk{transform:translateX(8px)}
+[data-side=left] .pk{transform:translateX(-8px)}
+[data-side=top] .pk{transform:translateY(-6px)}
+[data-side=bottom] .pk{transform:translateY(6px)}
+#desk.peeking .peek{pointer-events:auto}
+#desk.peeking .pk{opacity:1;transform:none}
+.pk button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:9px;width:calc(var(--lw) + 22px);height:38px;
+  padding:0 14px 0 13px;background:rgb(20,21,25);color:#F2F2F3;font:600 13px/1 var(--sans);
+  box-shadow:inset 0 0 0 .6px rgba(255,255,255,.3),0 3px 8px rgba(0,0,0,.5)}
+[data-side=right] .pk button{border-radius:12px 0 0 12px}
+[data-side=left] .pk button{border-radius:0 12px 12px 0}
+[data-side=top] .pk button,[data-side=bottom] .pk button{border-radius:12px;width:100%}
+.pk button i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--c)}
+.pk button span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pk button svg{flex:none;width:10px;height:10px;margin:0 -1px}
+.pk button.hov{box-shadow:inset 0 0 0 1.5px var(--c),0 3px 8px rgba(0,0,0,.5),0 0 12px color-mix(in srgb,var(--c) 55%,transparent)}
+.pk button.hov i{width:10px;height:10px;margin:0 -1px}
+.pk.new button{--c:#E4E4E6;color:#E4E4E6}
+
+/* ───────── the note ───────── */
+.card{position:fixed;width:400px;height:620px;display:flex;flex-direction:column;z-index:2;color:var(--ink);font-size:var(--fs,14px);
+  background:var(--card);border-radius:16px;box-shadow:0 0 0 .6px rgba(255,255,255,.16),0 22px 44px rgba(0,0,0,.45);
+  transition:transform var(--spring-dur) var(--spring),opacity .2s ease-out,width .32s var(--ease-out),height .32s var(--ease-out),box-shadow .3s}
+.card.closed{transform:var(--off) scale(.965);opacity:0;pointer-events:none;
+  transition:transform .22s cubic-bezier(.5,0,.75,.3),opacity .18s cubic-bezier(.4,0,1,1) .04s}
+.card.due{animation:cardglow 1.6s ease-in-out infinite}
+@keyframes cardglow{0%,100%{box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 80%,transparent),0 0 18px 4px color-mix(in srgb,var(--c) 55%,transparent),0 22px 44px rgba(0,0,0,.45)}
+  50%{box-shadow:0 0 0 .6px color-mix(in srgb,var(--c) 50%,transparent),0 0 8px 1px color-mix(in srgb,var(--c) 30%,transparent),0 22px 44px rgba(0,0,0,.45)}}
+
+.c-head{display:flex;align-items:center;height:38px;padding:0 8px 0 10px;flex:none}
+.c-dotb{width:24px;height:24px;border:0;padding:0;background:none;display:grid;place-items:center;cursor:pointer;border-radius:6px;margin-right:13px}
+.c-dot{display:block;width:11px;height:11px;border-radius:50%;background:var(--c);transition:transform .12s}
+.c-dotb:hover .c-dot{transform:scale(1.18)}
+.c-name{flex:none;max-width:250px;font:600 14.5px var(--sans);color:#F2F2F3;outline:none;cursor:text;border-radius:5px;padding:1px 5px;
+  white-space:nowrap;overflow:hidden;-webkit-user-select:text;user-select:text}
+.c-name:hover,.c-name:focus{background:rgba(242,242,243,.08)}
+.c-flex{flex:1}
+.ib{display:grid;place-items:center;width:24px;height:24px;border:0;border-radius:6px;background:none;color:#9A9CA2;cursor:pointer;padding:0;margin-left:3px}
+.ib svg{width:15px;height:15px}
+.ib:hover{background:rgba(255,255,255,.08);color:#E4E4E6}
+.ib.on{color:var(--c)}
+
+.c-colors{display:flex;gap:8px;padding:0 14px 8px 13px;flex:none}
+.c-colors[hidden]{display:none}
+.cdot{width:16px;height:16px;border:0;border-radius:50%;padding:0;cursor:pointer;transition:transform .12s;
+  background:radial-gradient(circle,var(--dc) 0 6px,transparent 6.6px)}
+.cdot:hover{transform:scale(1.15)}
+.cdot.on{background:radial-gradient(circle,var(--dc) 0 5px,transparent 5.6px 6.2px,#E4E4E6 6.4px 7.6px,transparent 7.9px)}
+
+.c-tools{display:flex;align-items:center;gap:8px;padding:1px 14px 8px;flex:none}
+.chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border:0;border-radius:7px;background:var(--chip);
+  color:#E6E6E8;font:600 12.5px var(--sans);cursor:pointer;white-space:nowrap}
+.chip svg{width:13px;height:13px;flex:none}
+.chip:hover,.chip.on{background:var(--chip-h)}
+.chip.aa{font-size:13px;padding:0 10px}
+.chip.emo{padding:0 9px;color:#EDEDEF}
+.chip.emo svg{width:14px;height:14px}
+.c-sep{height:1px;background:var(--line);flex:none}
+
+/* format bar, shown while text is selected */
+.c-fmt{position:absolute;left:23px;top:44px;display:flex;height:35px;padding:0 4px;align-items:center;z-index:6;
+  background:rgba(43,44,50,.97);border-radius:10px;box-shadow:0 0 0 .7px rgba(255,255,255,.22),0 8px 22px rgba(0,0,0,.45)}
+.c-fmt[hidden]{display:none}
+.c-fmt button{width:39px;height:29px;border:0;background:none;border-radius:6px;color:#A9ABB1;display:grid;place-items:center;cursor:pointer;font:600 14px var(--sans)}
+.c-fmt button i{font-family:Georgia,serif;font-size:15px;font-weight:400}
+.c-fmt button svg{width:16px;height:16px}
+.c-fmt button:hover{background:rgba(255,255,255,.08);color:#F2F2F3}
+.c-fmt button.on{color:#F2F2F3}
+
+.c-scroll{position:relative;flex:1;overflow-y:auto;overflow-x:hidden}
+.c-scroll::-webkit-scrollbar{width:0}
+.c-body{min-height:100%;padding:10px 22px 62px;font-size:var(--fs,14px);line-height:1.5;outline:none;font-family:var(--font,var(--sans));
+  -webkit-user-select:text;user-select:text;cursor:text;word-wrap:break-word;caret-color:var(--ink)}
+.c-body > div{position:relative;padding:2.5px 0;min-height:calc(1.5em + 5px)}
+.c-body b,.c-body strong{font-weight:700;color:#F4F4F6}
+.c-body a{color:#8FB8EE;text-decoration:underline;text-decoration-color:rgba(143,184,238,.4);cursor:pointer}
+.c-body > div.b{padding-left:14px}
+.c-body > div.b::before{content:"";position:absolute;left:2px;top:calc(2.5px + .75em - 2.25px);width:4.5px;height:4.5px;border-radius:50%;background:currentColor}
+.c-body > div.t{padding:3px 0 3px calc(var(--fs,14px) + 9.5px)}
+.c-body > div.t::before{content:"";position:absolute;left:0;top:calc(3px + .75em - (var(--fs,14px) + 1px)/2);
+  width:calc(var(--fs,14px) + 1px);height:calc(var(--fs,14px) + 1px);border-radius:4px;border:1.3px solid #8E9097;cursor:pointer;
+  background-position:center;background-repeat:no-repeat;background-size:72%}
+.c-body > div.t:hover::before{border-color:#B9BBC1}
+.c-body > div.t[data-done]::before{background-color:var(--c);border-color:var(--c);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.3l2.3 2.3 4.7-5.1' fill='none' stroke='%231C1D20' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.c-body > div.t[data-done]{color:rgba(228,228,230,.42);text-decoration:line-through;text-decoration-color:rgba(228,228,230,.42)}
+.c-body > div.t[data-due]{padding-right:38px}
+.c-body > div.t[data-due]::after{content:var(--due-label,"Due");position:absolute;right:0;top:3px;line-height:calc(1.5 * var(--fs,14px));font:700 11px/calc(1.5 * var(--fs,14px)) var(--sans);color:var(--c)}
+::highlight(rb-when){color:var(--c)}
+.dict{color:var(--muted)}
+.c-ph{position:absolute;left:22px;top:12.5px;color:#7F8188;font-size:var(--fs,14px);line-height:1.5;pointer-events:none;font-family:var(--font,var(--sans))}
+
+.grip{position:absolute;left:5px;width:14px;height:20px;display:grid;place-items:center;color:#6C6E75;cursor:grab;opacity:0;transition:opacity .12s}
+.grip svg{width:7px;height:12px}
+.grip.on{opacity:1}
+.grip:hover{color:#B0B2B8}
+.dropline{position:absolute;left:18px;right:18px;height:2px;border-radius:1px;background:var(--c);display:none;pointer-events:none}
+.card.linedrag{cursor:grabbing}
+.card.linedrag *{cursor:grabbing!important}
+
+.c-foot{position:absolute;left:12px;right:60px;bottom:11px;height:32px;display:flex;align-items:center;gap:6px}
+.fb{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:#9A9CA2;font:500 12.5px var(--sans);padding:5px 6px;border-radius:6px;cursor:pointer;white-space:nowrap}
+.fb[hidden]{display:none}
+.fb svg{width:13px;height:13px;flex:none}
+.fb:hover{color:#E4E4E6;background:rgba(255,255,255,.06)}
+.fb.warn{color:#FF7A6B}
+.toast{margin-left:auto;font-size:11.5px;color:#9A9CA2;opacity:0;transition:opacity .2s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.toast.on{opacity:1}
+.mic{position:absolute;right:16px;bottom:11px;width:32px;height:32px;border-radius:50%;padding:0;display:grid;place-items:center;cursor:pointer;
+  border:1px solid color-mix(in srgb,var(--c) 40%,transparent);background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
+.mic svg{width:14px;height:14px}
+.mic:hover{background:color-mix(in srgb,var(--c) 26%,transparent)}
+.mic.live{background:var(--c);color:#1C1D20;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c) 55%,transparent)}50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--c) 0%,transparent)}}
+
+/* popovers inside the note */
+.pop{position:absolute;z-index:8;background:rgba(43,44,50,.985);border-radius:11px;padding:6px;min-width:180px;color:#E4E4E6;font-size:13px;
+  box-shadow:0 0 0 .7px rgba(255,255,255,.2),0 12px 30px rgba(0,0,0,.5)}
+.pop[hidden]{display:none}
+.pop .sec{font:600 10.5px var(--sans);letter-spacing:.02em;color:#8C8E95;text-transform:uppercase;padding:8px 8px 4px}
+.pop .opt{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;text-align:left;padding:6px 8px;border-radius:6px;cursor:pointer;font:500 13px var(--sans);color:#E4E4E6}
+.pop .opt:hover{background:rgba(255,255,255,.08)}
+.pop .opt .ck{width:12px;color:var(--c);font-weight:700}
+.pop .opt kbd{margin-left:auto;font:500 11.5px var(--sans);color:#8C8E95}
+.pop .seg{display:flex;gap:4px;padding:2px 4px 6px}
+.pop .seg button{flex:1;border:0;border-radius:6px;padding:6px 0;background:rgba(255,255,255,.06);color:#C9CBD0;font:600 12px var(--sans);cursor:pointer}
+.pop .seg button.on{background:color-mix(in srgb,var(--c) 85%,#000);color:#141518}
+.pop hr{border:0;height:1px;background:rgba(255,255,255,.08);margin:5px 2px}
+#popEmoji{width:262px;display:grid;grid-template-columns:repeat(8,1fr);gap:2px;padding:8px}
+#popEmoji[hidden]{display:none}
+#popEmoji button{border:0;background:none;font-size:19px;line-height:1;height:30px;border-radius:6px;cursor:pointer;padding:0}
+#popEmoji button:hover{background:rgba(255,255,255,.1)}
+.pop.rem{width:300px;padding:12px}
+.pop-title{font:600 13px var(--sans);margin:0 0 8px}
+.pop.rem input[type=text],.pop.rem input[type=datetime-local]{width:100%;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.12);border-radius:7px;color:#F2F2F3;
+  font:500 13px var(--sans);padding:7px 9px;outline:none;-webkit-user-select:text;user-select:text}
+.pop.rem input:focus{border-color:color-mix(in srgb,var(--c) 70%,transparent)}
+.rem-chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.rem-chips button{border:0;border-radius:999px;padding:5px 10px;background:rgba(255,255,255,.07);color:#D9DADF;font:600 12px var(--sans);cursor:pointer}
+.rem-chips button.on{background:var(--c);color:#141518}
+.rem-row{display:flex;align-items:center;gap:8px;font-size:12px;color:#9A9CA2}
+.rem-row span{flex:none}
+.pop.rem input[type=datetime-local]{padding:5px 7px;font-size:12px;color-scheme:dark}
+.rem-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.rem-actions button{border:0;border-radius:7px;padding:6px 12px;background:rgba(255,255,255,.08);color:#E4E4E6;font:600 12.5px var(--sans);cursor:pointer}
+.rem-actions button.pri{background:var(--c);color:#141518}
+
+/* light look */
+.card.light{--ink:#26272B;--muted:#75777E;--line:#E2E2E6;--card:#FFFFFF;--chip:#F0F0F2;--chip-h:#E6E6EA;
+  box-shadow:0 0 0 .6px rgba(0,0,0,.1),0 22px 44px rgba(20,20,40,.22)}
+.card.light .c-name{color:#111214}
+.card.light .c-name:hover,.card.light .c-name:focus{background:#F0F0F2}
+.card.light .chip{color:#26272B}
+.card.light .chip.emo{color:#3A3B40}
+.card.light .chip.emo svg circle[fill="#1E1F24"]{fill:#fff}
+.card.light .chip.emo svg path{stroke:#fff}
+.card.light .ib:hover,.card.light .fb:hover{background:#F0F0F2;color:#111214}
+.card.light .c-body b{color:#111214}
+.card.light .c-body > div.t::before{border-color:#A3A5AB}
+.card.light .c-body > div.t[data-done]{color:rgba(38,39,43,.4);text-decoration-color:rgba(38,39,43,.4)}
+.card.light .c-ph{color:#A0A2A8}
+.card.light .c-body a{color:#2D74C8}
+.card.light .c-body > div.t[data-done]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.3l2.3 2.3 4.7-5.1' fill='none' stroke='%23ffffff' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+
+/* ═════════════════════════ motion ═════════════════════════ */
+@property --c{syntax:"<color>";inherits:true;initial-value:#F0B43C}
+.card:not(.closed):not(.stow):not(.trash){transition-property:transform,opacity,width,height,box-shadow,--c}
+
+/* the note slides out from its own edge */
+[data-side=right] .card{transform-origin:right center}
+[data-side=left] .card{transform-origin:left center}
+[data-side=top] .card{transform-origin:center top}
+[data-side=bottom] .card{transform-origin:center bottom}
+
+/* what's inside arrives a beat after the note, top to bottom */
+.card.enter .c-head,.card.enter .c-tools,.card.enter .c-body > div,.card.enter .c-foot,.card.enter .mic,.card.enter .c-ph{
+  animation:riseIn .42s var(--ease-out) backwards}
+.card.enter .c-head{animation-delay:.04s}
+.card.enter .c-tools{animation-delay:.08s}
+.card.enter .c-ph{animation-delay:.12s}
+.card.enter .c-body > div{animation-delay:calc(.11s + var(--i,0) * .028s)}
+.card.enter .c-foot,.card.enter .mic{animation-delay:.16s}
+@keyframes riseIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* switching from one note to another: the content crossfades */
+.card.swap .c-head .c-name,.card.swap .c-scroll{animation:swapIn .3s var(--ease-out)}
+@keyframes swapIn{from{opacity:0;transform:translateY(4px);filter:blur(1.5px)}to{opacity:1;transform:none;filter:none}}
+
+/* putting a note away: it shrinks back into its tab */
+.card.stow{transition:transform .34s cubic-bezier(.5,0,.2,1),opacity .26s ease-in .06s!important;opacity:0;transform:var(--off) scale(.35)}
+.card.trash{transition:transform .24s var(--ease-in),opacity .2s ease-in,filter .24s!important;opacity:0;transform:scale(.92);filter:blur(4px)}
+
+/* tabs lean out as the mouse comes near, and the one under it grows */
+[data-side=right] .pill:not(.plus),[data-side=left] .pill:not(.plus){width:calc(8px + var(--lean,0) * 3px)}
+[data-side=top] .pill:not(.plus),[data-side=bottom] .pill:not(.plus){height:calc(8px + var(--lean,0) * 3px)}
+[data-side=right] .pill.hov,[data-side=left] .pill.hov,[data-side=right] .pill.on,[data-side=left] .pill.on{width:13px}
+[data-side=top] .pill.hov,[data-side=bottom] .pill.hov,[data-side=top] .pill.on,[data-side=bottom] .pill.on{height:13px}
+[data-side=right] .pill.due,[data-side=left] .pill.due{width:14px}
+[data-side=top] .pill.due,[data-side=bottom] .pill.due{height:14px}
+.pill.hov{filter:brightness(1.12)}
+#desk.open .pill:not(.on):not(.due){opacity:.3}
+#desk.open .pill.hov:not(.on){opacity:.75}
+.pill.plus{transition:opacity .25s ease .12s,color .15s,transform var(--spring-dur) var(--spring)}
+#desk.open .pill.plus.hov{transform:scale(1.25)}
+.pills.hello .pill:not(.plus){animation:var(--hello) 1s var(--ease-out) 1 backwards}
+.pill.born{animation:pillBorn var(--spring-dur) var(--spring)}
+[data-side=right] .pill.born{--from:translateX(16px)}[data-side=left] .pill.born{--from:translateX(-16px)}
+[data-side=top] .pill.born{--from:translateY(-16px)}[data-side=bottom] .pill.born{--from:translateY(16px)}
+@keyframes pillBorn{from{transform:var(--from);opacity:0}}
+.zone{transition:opacity .25s ease}
+
+/* names cascade out of the edge, one after the other */
+#desk.peeking .pk{transition:opacity .2s ease-out,transform var(--spring-dur) var(--spring);transition-delay:calc(var(--k,0) * 26ms)}
+.pk button{transition:box-shadow .18s ease,transform var(--spring-dur) var(--spring),background-color .18s}
+.pk button i,.pk button svg{transition:width var(--spring-dur) var(--spring),height var(--spring-dur) var(--spring),margin .18s}
+[data-side=right] .pk button.hov{transform:translateX(-4px)}
+[data-side=left] .pk button.hov{transform:translateX(4px)}
+[data-side=top] .pk button.hov,[data-side=bottom] .pk button.hov{transform:scale(1.03)}
+.pk button.hov{background:rgb(26,27,32)}
+.pk button.opening{animation:nameOpen .22s ease-out}
+@keyframes nameOpen{50%{box-shadow:inset 0 0 0 1.5px var(--c),0 0 22px 4px color-mix(in srgb,var(--c) 60%,transparent)}}
+
+/* due: a calmer, smoother glow */
+@keyframes glowbig{0%,100%{box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 10px 2px var(--c),0 0 26px 7px color-mix(in srgb,var(--c) 55%,transparent)}
+  50%{box-shadow:0 0 0 1px rgba(0,0,0,.4),0 0 5px 1px var(--c),0 0 12px 2px color-mix(in srgb,var(--c) 30%,transparent)}}
+@keyframes bounceR{0%,78%,100%{transform:translateX(0)}83%{transform:translateX(-14px)}88%{transform:translateX(1px)}92%{transform:translateX(-7px)}96%{transform:translateX(0)}}
+@keyframes bounceL{0%,78%,100%{transform:translateX(0)}83%{transform:translateX(14px)}88%{transform:translateX(-1px)}92%{transform:translateX(7px)}96%{transform:translateX(0)}}
+@keyframes bounceT{0%,78%,100%{transform:translateY(0)}83%{transform:translateY(14px)}88%{transform:translateY(-1px)}92%{transform:translateY(7px)}96%{transform:translateY(0)}}
+@keyframes bounceB{0%,78%,100%{transform:translateY(0)}83%{transform:translateY(-14px)}88%{transform:translateY(1px)}92%{transform:translateY(-7px)}96%{transform:translateY(0)}}
+.pill.due{animation:glowbig 1.8s ease-in-out infinite,var(--bounce) 2.6s var(--ease-out) infinite}
+
+/* buttons answer the click */
+.chip,.ib,.fb,.c-dotb,.mic,.cdot,.pop .opt,.pop .seg button,.rem-chips button,.rem-actions button,.c-fmt button,#popEmoji button{
+  transition:background-color .15s,color .15s,transform var(--spring-dur) var(--spring),box-shadow .2s,opacity .15s}
+.chip:active,.ib:active,.fb:active,.mic:active,.c-fmt button:active,.rem-chips button:active,.rem-actions button:active{transform:scale(.975);opacity:.78;transition-duration:var(--press-in)}
+#popEmoji button:hover{transform:scale(1.22)}
+#popEmoji button:active{transform:scale(.9)}
+.ib.on svg{animation:pinIn var(--spring-dur) var(--spring)}
+@keyframes pinIn{0%{transform:rotate(0) scale(1)}40%{transform:rotate(-18deg) scale(1.2)}100%{transform:none}}
+.c-dotb:hover .c-dot{transform:scale(1.22)}
+.fb.warn{animation:shake .32s ease}
+@keyframes shake{20%{transform:translateX(-3px)}40%{transform:translateX(3px)}60%{transform:translateX(-2px)}80%{transform:translateX(1px)}}
+
+/* colours fan out */
+.c-colors:not([hidden]){animation:rowIn .26s var(--ease-out)}
+.c-colors:not([hidden]) .cdot{animation:dotIn var(--spring-dur) var(--spring) backwards}
+.c-colors .cdot:nth-child(2){animation-delay:.025s}.c-colors .cdot:nth-child(3){animation-delay:.05s}
+.c-colors .cdot:nth-child(4){animation-delay:.075s}.c-colors .cdot:nth-child(5){animation-delay:.1s}.c-colors .cdot:nth-child(6){animation-delay:.125s}
+@keyframes rowIn{from{opacity:0;transform:translateY(-4px)}}
+@keyframes dotIn{from{opacity:0;transform:scale(.3)}}
+.c-dot.flash{animation:dotFlash var(--spring-dur) var(--spring)}
+@keyframes dotFlash{40%{transform:scale(1.5)}}
+
+/* popovers and the format bar grow from where you clicked */
+.pop:not([hidden]){animation:popIn .2s var(--ease-out);transform-origin:var(--ox,20px) top}
+.pop.out{animation:popOut .12s ease-in forwards}
+@keyframes popIn{from{opacity:0;transform:translateY(-6px) scale(.95)}}
+@keyframes popOut{to{opacity:0;transform:translateY(-4px) scale(.97)}}
+.c-fmt:not([hidden]){animation:fmtIn .18s var(--ease-out)}
+@keyframes fmtIn{from{opacity:0;transform:translateY(5px) scale(.96)}}
+.c-fmt button.on{background:rgba(255,255,255,.06)}
+
+/* lines: new ones settle in, ticked ones pop, cleared ones fold away */
+.c-body > div[data-anim=born]{animation:lineIn .26s var(--ease-out)}
+@keyframes lineIn{from{opacity:0;transform:translateY(-3px)}}
+.c-body > div.t::before{transition:background-color .2s,border-color .2s,background-size var(--spring-dur) var(--spring),transform .2s}
+.c-body > div.t:not([data-done])::before{background-size:0}
+.c-body > div.t:hover:not([data-done])::before{transform:scale(1.06)}
+.c-body > div.t[data-anim=tick]::before{animation:tick var(--spring-dur) var(--spring)}
+@keyframes tick{0%{transform:scale(1)}35%{transform:scale(.78)}70%{transform:scale(1.14)}100%{transform:scale(1)}}
+.c-body > div.t{transition:color .3s ease,text-decoration-color .3s ease}
+.c-body > div.t[data-done]:not([data-anim]){transition-delay:.05s}
+.c-body > div[data-anim=gone]{animation:lineOut .32s var(--ease-in) forwards;overflow:hidden;pointer-events:none}
+@keyframes lineOut{to{opacity:0;transform:translateX(18px);height:0;min-height:0;padding-top:0;padding-bottom:0}}
+.c-body > div.t[data-due]::after{animation:dueIn var(--spring-dur) var(--spring)}
+@keyframes dueIn{from{opacity:0;transform:translateX(6px)}}
+.c-body > div[data-anim=moved]{animation:moved .5s var(--ease-out)}
+@keyframes moved{0%{background:color-mix(in srgb,var(--c) 18%,transparent)}100%{background:transparent}}
+.c-body > div{border-radius:5px}
+.card.linedrag .c-body > div[data-lifted]{opacity:.4;transform:scale(.985);transition:opacity .15s,transform .15s}
+.dropline{transition:top .12s var(--ease-out)}
+.grip{transition:opacity .15s,top .14s var(--ease-out),color .12s}
+.c-ph{transition:opacity .2s}
+.c-ph.off{opacity:0}
+
+/* the mic breathes while it listens */
+.mic{overflow:visible}
+.mic::before,.mic::after{content:"";position:absolute;inset:-1px;border-radius:50%;border:1.5px solid var(--c);opacity:0;pointer-events:none}
+.mic.live{animation:none}
+.mic.live::before{animation:ring 1.6s var(--ease-out) infinite}
+.mic.live::after{animation:ring 1.6s var(--ease-out) .8s infinite}
+.mic.live svg{animation:micBeat 1.6s ease-in-out infinite}
+@keyframes ring{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(1.9)}}
+@keyframes micBeat{50%{transform:scale(1.12)}}
+.dict{animation:dictPulse 1.2s ease-in-out infinite}
+@keyframes dictPulse{50%{opacity:.55}}
+
+/* the note glows when something in it is due */
+@keyframes cardglow{0%,100%{box-shadow:0 0 0 1px color-mix(in srgb,var(--c) 80%,transparent),0 0 20px 5px color-mix(in srgb,var(--c) 50%,transparent),0 22px 44px rgba(0,0,0,.45)}
+  50%{box-shadow:0 0 0 .6px color-mix(in srgb,var(--c) 45%,transparent),0 0 8px 1px color-mix(in srgb,var(--c) 25%,transparent),0 22px 44px rgba(0,0,0,.45)}}
+.card.due{animation:cardglow 1.8s ease-in-out infinite}
+
+.toast{transform:translateY(4px);transition:opacity .22s,transform var(--spring-dur) var(--spring)}
+.toast.on{transform:none}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important}
+}
+
+/* press and hold a tab, then move the whole group anywhere */
+.pill.press,.pk button.press{transition:transform .38s cubic-bezier(.3,0,.2,1),filter .38s}
+[data-side=right] .pill.press{transform:translateX(-3px) scaleY(1.06)}
+[data-side=left] .pill.press{transform:translateX(3px) scaleY(1.06)}
+[data-side=top] .pill.press{transform:translateY(3px) scaleX(1.06)}
+[data-side=bottom] .pill.press{transform:translateY(-3px) scaleX(1.06)}
+.pill.press{filter:brightness(1.25)}
+.pk button.press{transform:scale(.97)!important}
+#desk.dragging .pills,#desk.dragging .peek{opacity:0;transition:opacity .12s}
+.pills{transition:opacity .2s}
+.ghost{position:fixed;z-index:20;display:flex;flex-direction:column;gap:7px;pointer-events:none;opacity:0;
+  transform:translate(-50%,-50%) scale(.6);transition:opacity .15s,transform var(--spring-dur) var(--spring)}
+.ghost i{display:block;width:5px;height:24px;border-radius:3px;box-shadow:0 2px 6px rgba(0,0,0,.45);transition:width var(--spring-dur) var(--spring),height var(--spring-dur) var(--spring)}
+.ghost.h{flex-direction:row}
+.ghost.h i{width:24px;height:5px}
+#desk.dragging .ghost{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.ghost.drop{opacity:0;transform:translate(-50%,-50%) scale(.5);transition:opacity .2s,transform .2s ease-in}
+.pills.landed .pill:not(.plus){animation:var(--hello) .7s var(--ease-out) 1 backwards}
+.pills.landed .pill:nth-child(2){animation-delay:.05s}.pills.landed .pill:nth-child(3){animation-delay:.1s}
+.pills.landed .pill:nth-child(4){animation-delay:.15s}.pills.landed .pill:nth-child(5){animation-delay:.2s}
+
+/* a note mirrored from Apple Notes (#rebord): read-only */
+.c-ro{display:none;align-items:center;gap:7px;margin:0 14px 8px;padding:6px 6px 6px 9px;border-radius:8px;background:var(--chip);font:500 12px var(--sans);color:var(--muted)}
+.c-ro svg{width:14px;height:14px;flex:none}
+.c-ro span{flex:1}
+.c-ro button{border:0;border-radius:6px;padding:4px 9px;background:var(--chip-h);color:var(--ink);font:600 11.5px var(--sans);cursor:pointer;transition:opacity var(--press-out) var(--ease-out),transform var(--press-out) var(--ease-out)}
+.c-ro button:active{opacity:.78;transform:scale(.975)}
+.card.ro .c-ro{display:flex;animation:riseIn var(--fade-panel) var(--ease-out)}
+.card.ro .c-tools,.card.ro .mic,.card.ro .grip,.card.ro #bClear{display:none}
+.card.ro .c-body{cursor:default;-webkit-user-select:text;user-select:text}
+.card.ro .c-name{cursor:default}
+.card.ro .c-name:hover{background:none}
+.card.ro .c-body > div.t::before{cursor:default}
+
+/* during the tutorial the tabs always show */
+#desk.tour .pill:not(.plus){opacity:1!important}

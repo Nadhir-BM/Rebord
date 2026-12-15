@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="motion.css">
+<link rel="stylesheet" href="overlay.css">
+</head>
+<body>
+<div id="desk" data-side="right">
+  <div id="zone" class="zone"></div>
+  <div id="pills" class="pills"></div>
+  <div id="peek" class="peek"></div>
+
+  <div id="card" class="card closed" aria-hidden="true">
+    <div class="c-head">
+      <button class="c-dotb" id="bColour" title="Colour" data-i18n-title="Colour"><i class="c-dot"></i></button>
+      <span class="c-name" id="cName" contenteditable="true" spellcheck="false"></span>
+      <span class="c-flex"></span>
+      <button class="ib" id="bPin" title="Pin it open" data-i18n-title="Pin it open">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round"><path d="M5.2 2.2h5.6M6 2.2l-.2 4.2L3.9 9h8.2l-1.9-2.6L10 2.2M8 9v5.3"/></svg>
+      </button>
+      <button class="ib" id="bGear" title="More" data-i18n-title="More">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><path d="M6.9 1.6h2.2l.35 1.75 1.05.6 1.7-.57 1.1 1.9-1.35 1.18v1.2l1.35 1.18-1.1 1.9-1.7-.57-1.05.6-.35 1.75H6.9l-.35-1.75-1.05-.6-1.7.57-1.1-1.9L4.05 8.6V7.4L2.7 6.22l1.1-1.9 1.7.57 1.05-.6z"/><circle cx="8" cy="8" r="2"/></svg>
+      </button>
+    </div>
+    <div class="c-colors" id="cColors" hidden></div>
+    <div class="c-tools" id="cTools">
+      <button class="chip" id="bAddTask">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.3" y="2.3" width="11.4" height="11.4" rx="2"/><path d="M5.3 8.2l1.9 1.9 3.6-4"/></svg>
+        <span data-i18n="Add task">Add task</span>
+      </button>
+      <button class="chip" id="bReminder">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.4V7.3a4 4 0 0 1 6.2-3.35M12 7.6v3.8l1.2 1.3H2.8L4 11.4M6.6 14.1a1.5 1.5 0 0 0 2.8 0"/><circle cx="11.6" cy="3.6" r="1.4" fill="currentColor" stroke="none"/></svg>
+        <span data-i18n="Reminder">Reminder</span>
+      </button>
+      <button class="chip aa" id="bAa"><span>Aa</span></button>
+      <button class="chip emo" id="bEmoji" title="Emoji" data-i18n-title="Emoji">
+        <svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.6" fill="currentColor"/><circle cx="5.9" cy="6.6" r=".95" fill="#1E1F24"/><circle cx="10.1" cy="6.6" r=".95" fill="#1E1F24"/><path d="M5.2 9.4c.7 1.2 1.6 1.8 2.8 1.8s2.1-.6 2.8-1.8" fill="none" stroke="#1E1F24" stroke-width="1.1" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="c-ro" id="roBar"><svg viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="3" fill="#F5C33B"/><path d="M4.5 7.5h7M4.5 10h5" stroke="#8A6C16" stroke-width="1.1" stroke-linecap="round"/></svg><span data-i18n="From Apple Notes · read-only">From Apple Notes · read-only</span><button id="roOpen" data-i18n="Open in Notes">Open in Notes</button></div>
+    <div class="c-sep"></div>
+
+    <div class="c-fmt" id="fmt" hidden>
+      <button data-f="bold" title="Bold" data-i18n-title="Bold"><b>B</b></button>
+      <button data-f="italic" title="Italic" data-i18n-title="Italic"><i>I</i></button>
+      <button data-f="list" title="Bullets" data-i18n-title="Bullets"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><path d="M6 4h8M6 8h8M6 12h8"/><circle cx="2.8" cy="4" r=".8" fill="currentColor" stroke="none"/><circle cx="2.8" cy="8" r=".8" fill="currentColor" stroke="none"/><circle cx="2.8" cy="12" r=".8" fill="currentColor" stroke="none"/></svg></button>
+      <button data-f="left" title="Align left" data-i18n-title="Align left"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><path d="M2.5 3.5h11M2.5 6.5h7M2.5 9.5h11M2.5 12.5h7"/></svg></button>
+      <button data-f="center" title="Centre" data-i18n-title="Centre"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><path d="M2.5 3.5h11M4.5 6.5h7M2.5 9.5h11M4.5 12.5h7"/></svg></button>
+      <button data-f="right" title="Align right" data-i18n-title="Align right"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><path d="M2.5 3.5h11M6.5 6.5h7M2.5 9.5h11M6.5 12.5h7"/></svg></button>
+    </div>
+
+    <div class="c-scroll" id="cScroll">
+      <div class="c-ph" id="ph" data-i18n="Click anywhere to write">Click anywhere to write</div>
+      <div class="c-body" id="body" contenteditable="true" spellcheck="false"></div>
+      <div class="grip" id="grip"><svg viewBox="0 0 8 14"><g fill="currentColor"><circle cx="2" cy="2" r="1.1"/><circle cx="6" cy="2" r="1.1"/><circle cx="2" cy="7" r="1.1"/><circle cx="6" cy="7" r="1.1"/><circle cx="2" cy="12" r="1.1"/><circle cx="6" cy="12" r="1.1"/></g></svg></div>
+      <div class="dropline" id="dropline"></div>
+    </div>
+
+    <div class="c-foot">
+      <button class="fb" id="bArchive"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"><rect x="2" y="2.6" width="12" height="3" rx=".8"/><path d="M3 5.6v7.1a.8.8 0 0 0 .8.8h8.4a.8.8 0 0 0 .8-.8V5.6M6.3 8.2h3.4" stroke-linecap="round"/></svg><span data-i18n="Archive">Archive</span></button>
+      <button class="fb" id="bDelete"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.6 4h10.8M6.2 4V2.6h3.6V4M3.8 4l.7 9.4h7l.7-9.4M6.6 6.4v4.8M9.4 6.4v4.8"/></svg><span data-i18n="Delete">Delete</span></button>
+      <button class="fb" id="bClear" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.6"/><path d="M5.6 8.1l1.7 1.7 3.1-3.4"/></svg><span data-i18n="Clear completed">Clear completed</span></button>
+      <span class="toast" id="toast"></span>
+    </div>
+    <button class="mic" id="mic" title="Talk instead of typing" data-i18n-title="Talk instead of typing">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><rect x="5.6" y="1.6" width="4.8" height="8.4" rx="2.4"/><path d="M3.3 7.6a4.7 4.7 0 0 0 9.4 0M8 12.3v2.2M5.8 14.5h4.4"/></svg>
+    </button>
+
+    <!-- popovers -->
+    <div class="pop" id="popAa" hidden></div>
+    <div class="pop" id="popEmoji" hidden></div>
+    <div class="pop" id="popGear" hidden></div>
+    <div class="pop rem" id="popRem" hidden>
+      <div class="pop-title" data-i18n="Remind me">Remind me</div>
+      <input id="remText" type="text" placeholder="Call mom" data-i18n-ph="Call mom" spellcheck="false">
+      <div class="rem-chips" id="remChips"></div>
+      <div class="rem-row"><span data-i18n="Or pick a time">Or pick a time</span><input id="remWhen" type="datetime-local"></div>
+      <div class="rem-actions"><button id="remCancel" data-i18n="Cancel">Cancel</button><button id="remAdd" class="pri" data-i18n="Add reminder">Add reminder</button></div>
+    </div>
+  </div>
+</div>
+<script src="i18n.js"></script>
+<script src="overlay.js"></script>
+</body>
+</html>
