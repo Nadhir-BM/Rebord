@@ -156,7 +156,7 @@ main.enter .group,main.enter .bar,main.enter .res{animation:rowIn var(--spring-d
 const post = m => { try { webkit.messageHandlers.app.postMessage(m); } catch (e) {} };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const $ = id => document.getElementById(id);
-let ST = null, EX = { screens: [], langs: [], login: false }, section = "general", first = true, recording = null, query = "", pick = null, selected = new Set(), confirmBulk = false, lastSection = null, confirmReset = false;
+let ST = null, EX = { screens: [], langs: [], login: false }, section = "general", first = true, recording = null, query = "", pick = null, selected = new Set(), confirmBulk = false, lastSection = null, confirmReset = false, lastHTML = "";
 
 const ICON = {
   login: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><path d="M8 2v6M4.6 4.2a5 5 0 1 0 6.8 0"/></svg>',
@@ -320,11 +320,15 @@ function render() {
       `<div class="searchbar"><div class="sbox"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg><input id="q" placeholder="${t("Search")}" value="${esc(query)}" spellcheck="false"></div>
        <button class="btn" id="openSide">${t("Open on the side")}</button></div><div class="res"><div class="list" id="list"></div><div class="preview" id="preview"></div></div>`;
   }
-  m.innerHTML = h;
-  if (section !== lastSection) {      // animate only when you move to another section
+  if (section !== lastSection) {      // another section: draw it and animate it in
+    m.innerHTML = h;
     lastSection = section;
     m.classList.remove("enter"); void m.offsetWidth; m.classList.add("enter");
+  } else if (h !== lastHTML) {
+    // same section, new data (a sync, a save): change only what changed, so nothing jumps or flashes
+    patch(m, h);
   }
+  lastHTML = h;
   if (section === "search") { renderResults(); const q = $("q"); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
 }
 
@@ -345,6 +349,30 @@ function notesHTML(md) {
     if (/^[-*•]\s/.test(l)) return `<div class="nb">${inline(l.slice(2))}</div>`;
     return `<div class="np">${inline(l)}</div>`;
   }).join("");
+}
+
+/* Updates `el` to match `html` in place: nodes that didn't change are kept as they are
+   (scroll position, hover, focus, a running animation), only the ones that changed are touched. */
+function patch(el, html) {
+  const tpl = document.createElement("template");
+  tpl.innerHTML = html;
+  morph(el, tpl.content);
+}
+function morph(cur, next) {
+  const a = [...cur.childNodes], b = [...next.childNodes];
+  for (let i = 0; i < b.length; i++) {
+    const n = b[i], o = a[i];
+    if (!o) { cur.appendChild(n.cloneNode(true)); continue; }
+    if (o.nodeType !== n.nodeType || o.nodeName !== n.nodeName) { cur.replaceChild(n.cloneNode(true), o); continue; }
+    if (n.nodeType === 3 || n.nodeType === 8) { if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; continue; }
+    if (o.isEqualNode(n)) continue;
+    // same element: copy its attributes, then its children
+    for (const at of [...o.attributes]) if (!n.hasAttribute(at.name)) o.removeAttribute(at.name);
+    for (const at of [...n.attributes]) if (o.getAttribute(at.name) !== at.value) o.setAttribute(at.name, at.value);
+    if (o.tagName === "INPUT") { if (document.activeElement !== o && o.value !== n.getAttribute("value")) o.value = n.getAttribute("value") || ""; continue; }
+    morph(o, n);
+  }
+  for (let i = a.length - 1; i >= b.length; i--) a[i].remove();
 }
 
 function allNotes() {

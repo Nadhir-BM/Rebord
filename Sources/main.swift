@@ -634,6 +634,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
         settingsWindow?.makeKeyAndOrderFront(nil)
+        sendStateToSettings()   // it was closed: bring it up to date
     }
     var pendingSection = "general"
 
@@ -643,7 +644,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         }
     }
 
+    /// Many changes can arrive at once (a sync reports each step): send Settings one update for them all,
+    /// and nothing while the window is closed.
+    private var settingsPushPending = false
     func pushStateToSettings() {
+        guard settingsWeb != nil, settingsWindow?.isVisible == true else { return }
+        guard !settingsPushPending else { return }
+        settingsPushPending = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            self?.settingsPushPending = false
+            self?.sendStateToSettings()
+        }
+    }
+
+    private func sendStateToSettings() {
         guard let sw = settingsWeb else { return }
         let screens = NSScreen.screens.enumerated().map { i, s in
             i == 0 ? "\(s.localizedName) (main)" : s.localizedName
