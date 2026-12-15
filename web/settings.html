@@ -237,6 +237,8 @@ function render() {
        <button class="btn" id="syncNow" ${anyOn && !st.syncing ? "" : "disabled"}>${t("Sync now")}</button></div>` +
       '<div class="group">' +
       row("phone", "Sync with iPhone", "Same Apple Account on both, with Notes and Reminders turned on in iCloud.", `<button class="tog ${sy.on ? "on" : ""}" id="syncOn"></button>`) +
+      (anyOn ? row("pos", "Sync automatically", "How often Rebord fetches what changed on your iPhone. What you write on the Mac is sent right away.",
+        segs("syncInterval", [[15, "15 s"], [30, "30 s"], [60, "1 min"], [300, "5 min"], [900, "15 min"], [0, "Manually"]], s.syncInterval === undefined ? 30 : s.syncInterval)) : "") +
       (sy.on ? row("notes", "Writing → Apple Notes", t("In the “Rebord” folder.") + " " + esc(label("notes")), '<button class="btn" data-openapp="notes">' + t("Open Notes") + '</button>') +
                row("rem", "Tasks → Apple Reminders", t("A “Rebord · name” list for each sticky, with real checkboxes.") + " " + esc(label("reminders")), '<button class="btn" data-openapp="reminders">' + t("Open Reminders") + '</button>') : "") +
       "</div>" +
@@ -377,7 +379,7 @@ document.addEventListener("click", e => {
   const nav = e.target.closest("[data-s]"); if (nav) { section = nav.dataset.s; render(); return; }
   const t = e.target.closest("[data-tog]"); if (t) { set(t.dataset.tog, !t.classList.contains("on")); return; }
   const sg = e.target.closest(".segs button");
-  if (sg) { const k = sg.parentNode.dataset.seg; let v = sg.dataset.v; if (["size", "font"].includes(k)) v = +v; set(k, v); return; }
+  if (sg) { const k = sg.parentNode.dataset.seg; let v = sg.dataset.v; if (["size", "font", "syncInterval"].includes(k)) v = +v; set(k, v); return; }
   if (e.target.id === "login") { EX.login = !EX.login; post({ type: "openAtLogin", on: EX.login }); render(); return; }
   if (e.target.id === "quit" || e.target.closest("#quit")) { post({ type: "quit" }); return; }
   const rec = e.target.closest("[data-rec]");

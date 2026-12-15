@@ -171,7 +171,7 @@ button{font:inherit;color:inherit}
 .card.linedrag{cursor:grabbing}
 .card.linedrag *{cursor:grabbing!important}
 
-.c-foot{position:absolute;left:12px;right:60px;bottom:11px;height:32px;display:flex;align-items:center;gap:6px}
+.c-foot{position:absolute;left:12px;right:92px;bottom:11px;height:32px;display:flex;align-items:center;gap:6px}
 .fb{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:#9A9CA2;font:500 12.5px var(--sans);padding:5px 6px;border-radius:6px;cursor:pointer;white-space:nowrap}
 .fb[hidden]{display:none}
 .fb svg{width:13px;height:13px;flex:none}
@@ -416,3 +416,20 @@ button{font:inherit;color:inherit}
 
 /* during the tutorial the tabs always show */
 #desk.tour .pill:not(.plus){opacity:1!important}
+
+/* sync now: a small round icon next to the mic, smaller than it */
+.syncb{position:absolute;right:56px;bottom:15px;width:24px;height:24px;border-radius:50%;padding:0;display:grid;place-items:center;cursor:pointer;
+  border:1px solid var(--line);background:var(--chip);color:var(--muted);
+  transition:background-color var(--hover) var(--ease-out),color var(--hover) var(--ease-out),transform var(--press-out) var(--ease-out),opacity var(--press-out) var(--ease-out)}
+.syncb[hidden]{display:none}
+.syncb svg{width:12px;height:12px}
+.syncb:hover{background:var(--chip-h);color:var(--ink)}
+.syncb:active{transform:scale(.92);opacity:.78;transition-duration:var(--press-in)}
+.syncb.busy{color:var(--c)}
+.syncb.busy svg{animation:syncSpin .9s linear infinite}
+.syncb.done{color:#3DC46A;animation:syncDone .5s var(--spring)}
+.syncb.err{color:#FF6B5B}
+.syncb.err::after{content:"";position:absolute;top:1px;right:1px;width:6px;height:6px;border-radius:50%;background:#FF6B5B;box-shadow:0 0 0 1.5px var(--card)}
+@keyframes syncSpin{to{transform:rotate(360deg)}}
+@keyframes syncDone{40%{transform:scale(1.18)}}
+.card.ro .syncb{right:16px}

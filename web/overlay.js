@@ -18,7 +18,7 @@ const FONTS = [["System", '-apple-system,BlinkMacSystemFont,"SF Pro Text",system
 const L = 38, GAP = 12;
 const DEFAULT_SETTINGS = {
   // last-resort copy of Resources/DefaultSettings.json (the app hands the real one to R.boot)
-  side: "right", pos: 100, open: "click", hideNames: true, size: 1, font: 0, theme: "dark", sync: { on: true, exclude: [] },
+  side: "right", pos: 100, open: "click", hideNames: true, size: 1, font: 0, theme: "dark", sync: { on: true, exclude: [] }, syncInterval: 30,
   hideFromCapture: false, screen: 0, voiceLang: "", lang: "system",
   shortcuts: { open: { key: 45, mods: 6144, label: "⌃⌥N" }, hide: { key: 4, mods: 6144, label: "⌃⌥H" }, voice: { key: 49, mods: 6144, label: "⌃⌥Space" } }
 };
@@ -385,6 +385,7 @@ function addSticky() {
 }
 
 function applyLook() {
+  drawSyncButton();
   const st = S.settings;
   card.classList.toggle("light", st.theme === "light");
   card.style.setProperty("--font", (FONTS[st.font] || FONTS[0])[1]);
@@ -1379,6 +1380,35 @@ function notesTagged(list) {
   }
 }
 
+/* ───────────────────────── sync now button ───────────────────────── */
+let syncInfo = { on: false, syncing: false, error: "" }, syncDoneT = null;
+function drawSyncButton() {
+  const b = $("bSync");
+  const on = !!(S && ((S.settings.sync && S.settings.sync.on) || (S.settings.tagged && S.settings.tagged.on)));
+  b.hidden = !on;
+  b.classList.toggle("busy", !!syncInfo.syncing);
+  b.classList.toggle("err", !syncInfo.syncing && !!syncInfo.error);
+  b.title = syncInfo.error && !syncInfo.syncing ? t("Sync failed. Click to try again.") : syncInfo.syncing ? t("Syncing…") : t("Sync now");
+}
+$("bSync").addEventListener("mousedown", e => e.preventDefault());
+$("bSync").addEventListener("click", () => {
+  if (syncInfo.syncing) return;
+  if (cur >= 0) flushBody();
+  syncInfo.syncing = true; drawSyncButton();
+  post({ type: "syncNow" });
+});
+function syncStatus(info) {
+  const was = syncInfo.syncing;
+  syncInfo = Object.assign(syncInfo, info || {});
+  if (syncInfo.error) { clearTimeout(syncDoneT); $("bSync").classList.remove("done"); }
+  drawSyncButton();
+  if (was && !syncInfo.syncing && !syncInfo.error) {
+    const b = $("bSync");
+    clearTimeout(syncDoneT); b.classList.remove("done"); void b.offsetWidth; b.classList.add("done");
+    syncDoneT = setTimeout(() => b.classList.remove("done"), 1400);
+  }
+}
+
 /* ───────────────────────── tutorial ─────────────────────────
    The tutorial window (native, MyLaunch's system) asks for each step; the notes get ready and say where
    the real elements are, so the light can fall on them. */
@@ -1429,6 +1459,7 @@ function setSetting(k, v) {
 window.R = {
   boot,
   syncPull,
+  syncStatus,
   notesTagged,
   syncNow() { lastSent = {}; schedulePush(true); },
   insets(i) { I = Object.assign({ top: 0, bottom: 0, left: 0, right: 0 }, i); if (S) layout(); },

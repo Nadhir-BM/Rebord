@@ -59,6 +59,8 @@ final class NotesSyncManager {
     private var remindersOK = false
     private var changeWork: DispatchWorkItem?
     private var notesBusy = false
+    /// How often Rebord fetches what changed on the iPhone (Settings → iPhone sync). 0 = only with Sync now.
+    private(set) var interval: TimeInterval = 30
 
     static let folder = "Rebord"
     var mapFile: URL { Vault.dir.appendingPathComponent("sync.json") }
@@ -66,9 +68,10 @@ final class NotesSyncManager {
     init() {
         if let d = try? Data(contentsOf: mapFile), let m = try? JSONDecoder().decode(SyncMap.self, from: d) { map = m }
         NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: store, queue: .main) { [weak self] _ in
-            self?.changeWork?.cancel()
-            let w = DispatchWorkItem { self?.pullReminders() }
-            self?.changeWork = w
+            guard let self, self.interval > 0 else { return }   // "Manually": wait for Sync now
+            self.changeWork?.cancel()
+            let w = DispatchWorkItem { [weak self] in self?.pullReminders() }
+            self.changeWork = w
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0, execute: w)
         }
     }
@@ -135,9 +138,17 @@ final class NotesSyncManager {
         startPolling()
     }
 
+    func setInterval(_ seconds: TimeInterval) {
+        let s = max(0, seconds)
+        guard s != interval else { return }
+        interval = s
+        poll?.invalidate(); poll = nil
+        if enabled || taggedOn { startPolling() }
+    }
+
     private func startPolling() {
-        guard poll == nil else { return }
-        let t = Timer(timeInterval: 30, repeats: true) { [weak self] _ in
+        guard poll == nil, interval > 0 else { return }
+        let t = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
             self?.pullNotes(); self?.pullReminders(); self?.pullTagged(force: false)
         }
         RunLoop.main.add(t, forMode: .common)

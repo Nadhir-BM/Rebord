@@ -298,7 +298,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         updates.start()
         onboarding.prepare = { [weak self] kind in self?.js("R.command({type:'tour',step:'\(kind.rawValue)'})") }
         onboarding.onClose = { [weak self] in self?.js("R.command({type:'tour',step:'end'})") }
-        phone.onStatus = { [weak self] in self?.pushStateToSettings() }
+        phone.onStatus = { [weak self] in
+            guard let self else { return }
+            self.pushStateToSettings()
+            let err = self.phone.lastError.isEmpty ? "" : "1"
+            self.js("R.syncStatus({syncing:\(self.phone.syncing), error:'\(err)'})")
+        }
         HotKeys.shared.onPress = { [weak self] id in self?.hotKeyDown(id) }
         HotKeys.shared.onRelease = { [weak self] id in self?.hotKeyUp(id) }
         applyNativeSettings()
@@ -502,6 +507,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         panel?.sharingType = (settings["hideFromCapture"] as? Bool ?? false) ? .none : .readOnly
         dictation.locale = settings["voiceLang"] as? String ?? ""
         LocalizationManager.shared.set(settings["lang"] as? String ?? "system")
+        phone.setInterval((settings["syncInterval"] as? Double) ?? 30)
         phone.setEnabled((settings["sync"] as? [String: Any])?["on"] as? Bool ?? false)
         let tagged = settings["tagged"] as? [String: Any]
         phone.setTagged(tagged?["on"] as? Bool ?? false, tag: tagged?["tag"] as? String ?? "rebord")

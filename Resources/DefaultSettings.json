@@ -29,6 +29,7 @@
     "exclude": [],
     "on": true
   },
+  "syncInterval": 30,
   "tagged": {
     "on": true,
     "tag": "rebord"

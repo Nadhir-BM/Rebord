@@ -9,10 +9,15 @@
 "%@ tagged notes are hidden." = "%@ notes étiquetées sont masquées.";
 "1 day ago" = "il y a 1 jour";
 "1 hour ago" = "il y a 1 heure";
+"1 min" = "1 min";
 "1 minute ago" = "il y a 1 minute";
 "1 sticky" = "1 note";
 "1 tagged note" = "1 note étiquetée";
 "1 tagged note is hidden." = "1 note étiquetée est masquée.";
+"15 min" = "15 min";
+"15 s" = "15 s";
+"30 s" = "30 s";
+"5 min" = "5 min";
 "<b>Any side.</b> Press and hold a tab, then move the tabs anywhere. Let go and they land on the nearest edge: left, right, top or bottom." = "<b>N'importe quel côté.</b> Maintenez le clic sur un onglet, puis déplacez les onglets où vous voulez. Relâchez : ils se posent sur le bord le plus proche, à gauche, à droite, en haut ou en bas.";
 "<b>Both changed?</b> If you're typing in a sticky on your Mac, the Mac version is kept. Otherwise the latest change wins. Writing synced from Notes comes back above the sticky's tasks." = "<b>Modifiée des deux côtés ?</b> Si vous êtes en train d'écrire dans la note sur votre Mac, la version du Mac est gardée. Sinon, la dernière modification l'emporte. Le texte qui revient de Notes se place au-dessus des tâches de la note.";
 "<b>Colour.</b> Click the dot by a note's name to pick its colour. <b>Pin</b> keeps a note open. <b>Archive</b> puts it away; find it again in Archived or Search notes." = "<b>Couleur.</b> Cliquez sur la pastille à côté du nom d'une note pour choisir sa couleur. <b>Épingler</b> garde une note ouverte. <b>Archiver</b> la range ; vous la retrouvez dans Archivées ou dans Rechercher.";
@@ -106,6 +111,7 @@
 "Hold to talk from any app" = "Maintenir pour parler depuis n'importe quelle app";
 "Hover" = "Survol";
 "Hover on a name to open it." = "Survolez un nom pour l'ouvrir.";
+"How often Rebord fetches what changed on your iPhone. What you write on the Mac is sent right away." = "À quelle fréquence Rebord récupère ce qui a changé sur votre iPhone. Ce que vous écrivez sur le Mac part tout de suite.";
 "How to use Rebord" = "Utiliser Rebord";
 "How your stickies look." = "L'apparence de vos notes.";
 "Ideas" = "Idées";
@@ -129,6 +135,7 @@
 "Loading…" = "Chargement…";
 "Locked on your Mac" = "Verrouillées sur votre Mac";
 "Look" = "Aspect";
+"Manually" = "Manuellement";
 "More" = "Plus";
 "Move the mouse to the edge" = "Amenez la souris sur le bord";
 "Move the tabs along the side." = "Déplacez les onglets le long du bord.";
@@ -238,6 +245,8 @@
 "Step-by-step help" = "Aide pas à pas";
 "Step-by-step help." = "Aide pas à pas.";
 "Stickies" = "Notes";
+"Sync automatically" = "Synchroniser automatiquement";
+"Sync failed. Click to try again." = "La synchro a échoué. Cliquez pour réessayer.";
 "Sync is off." = "La synchro est désactivée.";
 "Sync now" = "Synchroniser maintenant";
 "Sync with iPhone" = "Synchroniser avec l'iPhone";
