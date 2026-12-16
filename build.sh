@@ -10,7 +10,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
 swiftc -O -target arm64-apple-macos14.0 -o "$APP/Contents/MacOS/Rebord" Sources/*.swift \
   -framework Cocoa -framework WebKit -framework Carbon -framework Speech -framework AVFoundation \
-  -framework CryptoKit -framework Security -framework ServiceManagement -framework EventKit -framework SwiftUI -framework UserNotifications 2>&1 | grep -v "^$" || true
+  -framework CryptoKit -framework Security -framework ServiceManagement -framework EventKit -framework SwiftUI -framework UserNotifications -framework ImageIO -framework UniformTypeIdentifiers 2>&1 | grep -v "^$" || true
 [ -x "$APP/Contents/MacOS/Rebord" ] || { echo "Build failed"; exit 1; }
 
 cp -R web "$APP/Contents/Resources/web"

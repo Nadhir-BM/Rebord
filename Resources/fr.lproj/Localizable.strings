@@ -34,6 +34,8 @@
 "A new version of Rebord is available. Click to update." = "Une nouvelle version de Rebord est disponible. Cliquez pour mettre à jour.";
 "A short tour of Rebord, on the real tabs." = "Une courte visite de Rebord, sur les vrais onglets.";
 "A “Rebord · name” list for each sticky, with real checkboxes." = "Une liste « Rebord · nom » pour chaque note, avec de vraies cases à cocher.";
+"Add" = "Ajouter";
+"Add a photo" = "Ajouter une photo";
 "Add reminder" = "Ajouter le rappel";
 "Add task" = "Ajouter une tâche";
 "Add task makes a checkbox, or type [] and a space. Give a task a time, like “tomorrow 5pm”: when it's due, its tab glows until you tick it." = "Ajouter une tâche crée une case à cocher, ou tapez [] et une espace. Donnez une heure à une tâche, comme « demain à 17h » : à l'heure dite, son onglet brille jusqu'à ce que vous la cochiez.";
@@ -62,6 +64,7 @@
 "Checked %@" = "Vérifié %@";
 "Checking the download…" = "Vérification du téléchargement…";
 "Checking…" = "Vérification…";
+"Choose photos to add to the note" = "Choisissez des photos à ajouter à la note";
 "Choose which stickies sync" = "Choisissez les notes à synchroniser";
 "Clear completed" = "Effacer les tâches faites";
 "Click" = "Clic";

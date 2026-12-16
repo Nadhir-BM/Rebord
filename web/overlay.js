@@ -423,6 +423,7 @@ function cleanHTML() {
   const c = body.cloneNode(true);
   c.querySelectorAll(".dict").forEach(sp => sp.replaceWith(document.createTextNode(sp.textContent)));
   c.querySelectorAll("div[data-due]").forEach(d => d.removeAttribute("data-due"));
+  c.querySelectorAll(".img.sel").forEach(d => d.classList.remove("sel"));
   c.querySelectorAll("[data-anim],[data-lifted]").forEach(d => { d.removeAttribute("data-anim"); d.removeAttribute("data-lifted"); });
   c.querySelectorAll("div[style]").forEach(d => { d.style.removeProperty("--i"); d.style.removeProperty("height"); d.style.removeProperty("opacity"); if (!d.getAttribute("style")) d.removeAttribute("style"); });
   const h = c.innerHTML;
@@ -436,7 +437,7 @@ function bodyChanged() {
 }
 function drawPillsKeep() { drawPills(); }
 function updateChrome() {
-  const empty = body.textContent.trim() === "" && body.children.length <= 1 && !body.querySelector("div.t,div.b");
+  const empty = body.textContent.trim() === "" && body.children.length <= 1 && !body.querySelector("div.t,div.b,img");
   $("ph").classList.toggle("off", !empty);
   $("bClear").hidden = !body.querySelector("div.t[data-done]");
 }
@@ -549,7 +550,15 @@ body.addEventListener("input", e => {
 body.addEventListener("paste", e => {
   e.preventDefault();
   const t = (e.clipboardData && e.clipboardData.getData("text/plain")) || "";
-  if (!t) return;
+  const types = [...((e.clipboardData && e.clipboardData.types) || [])];
+  if (types.some(x => x === "Files" || x.startsWith("image/")) || !t) {
+    keepRange();
+    imgAPI({ action: "paste" }).then(list => {
+      if (list && list.length) { restoreRange(); insertImages(list); }
+      else if (t) { restoreRange(); document.execCommand("insertText", false, t); normalize(); bodyChanged(); }
+    });
+    return;
+  }
   const trimmed = t.trim();
   if (looksLikeLink(trimmed)) {
     document.execCommand("insertHTML", false, '<a href="' + esc(trimmed) + '">' + esc(trimmed.replace(/^https?:\/\//, "")) + "</a>&nbsp;");
@@ -780,7 +789,7 @@ scroller.addEventListener("mousemove", e => {
   if (e.target === grip || grip.contains(e.target)) return;
   const y = e.clientY;
   const ln = lines().find(l => { const r = l.getBoundingClientRect(); return y >= r.top && y < r.bottom; });
-  if (ln && ln.textContent.trim()) {
+  if (ln && (ln.textContent.trim() || ln.querySelector("img"))) {
     gripLine = ln;
     const top = ln.offsetTop + Math.min(ln.offsetHeight, cardSize().fs * 1.5 + 6) / 2 - 10;
     grip.style.top = top + "px"; grip.classList.add("on");
@@ -1246,7 +1255,7 @@ function syncItem(s) {
   [...box.children].forEach(l => {
     if (l.classList.contains("t")) {
       if (l.textContent.trim()) tasks.push({ lid: l.dataset.lid, text: taskText(l), done: !!l.dataset.done, at: l.dataset.at ? +l.dataset.at : 0 });
-    } else writing.push(l);
+    } else if (!l.querySelector("img")) writing.push(l);
   });
   while (writing.length && !writing[writing.length - 1].textContent.trim()) writing.pop();
   let html = "<div><h1>" + esc(s.name || t("Untitled")) + "</h1></div>", inList = false;
@@ -1379,6 +1388,72 @@ function notesTagged(list) {
     save(); layout();
   }
 }
+
+/* ───────────────────────── photos and screenshots ─────────────────────────
+   The Mac app keeps each image encrypted next to the notes; a note only holds rebord-img://<id>. */
+const imgAPI = msg => (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.img)
+  ? window.webkit.messageHandlers.img.postMessage(msg).catch(() => []) : Promise.resolve([]);
+function insertImages(list) {
+  if (!list || !list.length || cur < 0 || curS().ro) return;
+  let line = caretLine();
+  if (!line || !body.contains(line)) line = body.lastElementChild;
+  list.forEach(im => {
+    const d = document.createElement("div");
+    d.className = "img"; d.contentEditable = "false"; d.dataset.anim = "born";
+    d.innerHTML = '<img alt="" src="rebord-img://' + esc(im.id) + '" data-img="' + esc(im.id) + '" width="' + (+im.w || 0) + '" height="' + (+im.h || 0) + '">';
+    if (line && !line.className && !line.textContent.trim() && !line.querySelector("img")) line.replaceWith(d);
+    else if (line) line.after(d); else body.appendChild(d);
+    line = d;
+  });
+  const after = makeLine(""); line.after(after);
+  body.focus(); setCaret(after, false);
+  bodyChanged(); flushBody();
+}
+$("bPhoto").addEventListener("mousedown", e => { e.preventDefault(); keepRange(); });
+$("bPhoto").addEventListener("click", () => {
+  if (cur < 0 || curS().ro) return;
+  cancelClose();
+  imgAPI({ action: "pick" }).then(list => { if (list && list.length) { restoreRange(); insertImages(list); } });
+});
+// drop photos from Finder, Photos or a browser onto the note
+const scroll2 = $("cScroll");
+const hasFiles = e => [...(e.dataTransfer && e.dataTransfer.types || [])].includes("Files");
+scroll2.addEventListener("dragover", e => { if (!hasFiles(e) || cur < 0 || curS().ro) return; e.preventDefault(); card.classList.add("dropping"); });
+scroll2.addEventListener("dragleave", e => { if (!scroll2.contains(e.relatedTarget)) card.classList.remove("dropping"); });
+scroll2.addEventListener("drop", e => {
+  card.classList.remove("dropping");
+  if (!hasFiles(e) || cur < 0 || curS().ro) return;
+  e.preventDefault();
+  const files = [...e.dataTransfer.files].filter(f => f.type.startsWith("image/"));
+  if (!files.length) return;
+  const r = document.caretRangeFromPoint && document.caretRangeFromPoint(e.clientX, e.clientY);
+  if (r && body.contains(r.startContainer)) { const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+  keepRange();
+  Promise.all(files.map(f => new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = () => ok(null); fr.readAsDataURL(f); })))
+    .then(items => imgAPI({ action: "data", items: items.filter(Boolean) }))
+    .then(list => { restoreRange(); insertImages(list); });
+});
+// click an image to select it (Delete removes it), double-click to open it in Preview
+body.addEventListener("click", e => {
+  const box = e.target.closest && e.target.closest(".img");
+  body.querySelectorAll(".img.sel").forEach(x => { if (x !== box) x.classList.remove("sel"); });
+  if (box) box.classList.add("sel");
+});
+body.addEventListener("dblclick", e => {
+  const img = e.target.closest && e.target.closest(".img img");
+  if (img) imgAPI({ action: "open", id: img.dataset.img });
+});
+document.addEventListener("keydown", e => {
+  if (cur < 0 || curS().ro || !(e.key === "Backspace" || e.key === "Delete")) return;
+  const sel = body.querySelector(".img.sel");
+  if (!sel) return;
+  e.preventDefault();
+  const next = sel.nextElementSibling || sel.previousElementSibling;
+  sel.remove();
+  if (!body.firstChild) body.innerHTML = "<div><br></div>";
+  if (next) { body.focus(); setCaret(next, false); }
+  normalize(); bodyChanged(); flushBody();
+}, true);
 
 /* ───────────────────────── sync now button ───────────────────────── */
 let syncInfo = { on: false, syncing: false, error: "" }, syncDoneT = null;

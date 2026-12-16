@@ -77,6 +77,7 @@ mark{background:#F0B43C;color:#111;border-radius:2px;padding:0 1px}
 .preview .doc > div.t[data-done]{opacity:.45;text-decoration:line-through}
 .preview .doc > div.t[data-done]::before{background:var(--c);border-color:var(--c)}
 .preview .doc a{color:#8FB8EE}
+.preview .doc img{display:block;max-width:100%;height:auto;border-radius:8px;margin:4px 0}
 .empty{color:var(--muted);padding:30px 0;text-align:center}
 .arch{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--sep)}
 .arch:first-child{border-top:0}
@@ -401,7 +402,7 @@ function renderResults() {
   const hit = hits.find(h => h.n.id === pick);
   if (hit) {
     const div = document.createElement("div"); div.innerHTML = hit.n.html || "";
-    div.querySelectorAll("*").forEach(el => { [...el.attributes].forEach(a => { if (!["class", "data-done", "href", "style"].includes(a.name)) el.removeAttribute(a.name); }); });
+    div.querySelectorAll("*").forEach(el => { [...el.attributes].forEach(a => { if (!["class", "data-done", "href", "style", "width", "height"].includes(a.name) && !(a.name === "src" && /^rebord-img:\/\//.test(a.value))) el.removeAttribute(a.name); }); });
     prev.style.setProperty("--c", hit.n.c);
     prev.innerHTML = `<h2><i></i>${esc(hit.n.name)}</h2><div class="doc"></div>`;
     prev.querySelector(".doc").append(...div.childNodes);

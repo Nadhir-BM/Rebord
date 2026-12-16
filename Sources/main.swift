@@ -221,9 +221,14 @@ final class WeakHandler: NSObject, WKScriptMessageHandler {
     }
 }
 
+let imageReplies = ImageReplyHandler()
+let imageScheme = ImageSchemeHandler()
+
 func makeWebView(handler: WKScriptMessageHandler, page: String) -> WKWebView {
     let cfg = WKWebViewConfiguration()
     cfg.userContentController.add(WeakHandler(handler), name: "app")
+    cfg.userContentController.addScriptMessageHandler(imageReplies, contentWorld: .page, name: "img")
+    cfg.setURLSchemeHandler(imageScheme, forURLScheme: "rebord-img")
     cfg.preferences.setValue(true, forKey: "developerExtrasEnabled")
     let wv = WKWebView(frame: .zero, configuration: cfg)
     wv.setValue(false, forKey: "drawsBackground")
@@ -282,6 +287,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         NSApp.setActivationPolicy(.accessory)
         debugLog("launched")
         stateJSON = Vault.load() ?? ""
+        let snapshot = stateJSON
+        DispatchQueue.global(qos: .background).async { ImageStore.collectGarbage(referencedIn: snapshot) }
+        // the photo picker needs Rebord in front; afterwards the keyboard goes back to the note
+        imageReplies.beforePicker = { NSApp.activate(ignoringOtherApps: true) }
+        imageReplies.afterPicker = { [weak self] in self?.panel.makeKeyAndOrderFront(nil) }
         debugLog("state \(stateJSON.count) bytes")
         readSettings()
         buildPanel()
@@ -296,6 +306,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             if !self.stateJSON.isEmpty { Vault.save(self.stateJSON) }
         }
         updates.start()
+        if let t = ProcessInfo.processInfo.environment["REBORD_OPEN_SETTINGS_AFTER"].flatMap(Double.init) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + t) { [weak self] in self?.showSettings(section: "general") }
+        }
         onboarding.prepare = { [weak self] kind in self?.js("R.command({type:'tour',step:'\(kind.rawValue)'})") }
         onboarding.onClose = { [weak self] in self?.js("R.command({type:'tour',step:'end'})") }
         phone.onStatus = { [weak self] in
@@ -633,8 +646,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         settingsWeb?.evaluateJavaScript("window.S && S.go(\(jsString(section)))", completionHandler: nil)
         pendingSection = section
         NSApp.setActivationPolicy(.regular)
-        NSApp.activate(ignoringOtherApps: true)
+        // Opened from a note (⚙︎ → Settings) Rebord isn't the app in front, and macOS may refuse to bring it
+        // forward: the window would open behind. So it's put in front anyway, then made key once Rebord is active.
+        NSApp.activate()
+        settingsWindow?.orderFrontRegardless()
         settingsWindow?.makeKeyAndOrderFront(nil)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+            guard let w = self?.settingsWindow, w.isVisible else { return }
+            NSApp.activate()
+            w.orderFrontRegardless()
+            w.makeKey()
+        }
         sendStateToSettings()   // it was closed: bring it up to date
     }
     var pendingSection = "general"
