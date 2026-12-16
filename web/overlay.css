@@ -148,6 +148,9 @@ button{font:inherit;color:inherit}
 .c-body b,.c-body strong{font-weight:700;color:#F4F4F6}
 .c-body a{color:#8FB8EE;text-decoration:underline;text-decoration-color:rgba(143,184,238,.4);cursor:pointer}
 .c-body > div.b{padding-left:14px}
+.c-body > :not(.b[data-n]){counter-reset:rebord-ol}
+.c-body > div.b[data-n]{counter-increment:rebord-ol;padding-left:18px}
+.c-body > div.b[data-n]::before{content:counter(rebord-ol) ".";width:auto;height:auto;border-radius:0;background:none;top:0;left:0;font-variant-numeric:tabular-nums;opacity:.75}
 .c-body > div.b::before{content:"";position:absolute;left:2px;top:calc(2.5px + .75em - 2.25px);width:4.5px;height:4.5px;border-radius:50%;background:currentColor}
 .c-body > div.t{padding:3px 0 3px calc(var(--fs,14px) + 9.5px)}
 .c-body > div.t::before{content:"";position:absolute;left:0;top:calc(3px + .75em - (var(--fs,14px) + 1px)/2);

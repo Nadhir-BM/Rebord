@@ -15,6 +15,8 @@
 
 import Cocoa
 import EventKit
+import ImageIO
+import CryptoKit
 
 struct TaskSnap: Codable, Equatable {
     var title: String
@@ -27,6 +29,9 @@ struct StickyLink: Codable {
     var note: String?
     var noteSeen: String = ""            // Notes' modification date we already know about
     var noteGone = false                  // the note was deleted in Notes: stop writing it
+    var images: Int? = nil                // (build ≤ 7) photos sent as files: attachments known to be Rebord's
+    var sig: String? = nil                // fingerprint of what Rebord last wrote: unchanged → no rewrite
+    var imgs: [String: String]? = nil     // photo in the note (fingerprint of its data) → Rebord image id
     var tasks: [String: String] = [:]     // line id → reminder external id
     var snap: [String: TaskSnap] = [:]    // what both sides agreed on last time
 }
@@ -95,7 +100,7 @@ final class NotesSyncManager {
     }
 
     private func markOK() { lastSync = Date(); lastError = ""; onStatus() }
-    private func markError(_ e: String) { lastError = e; onStatus() }
+    private func markError(_ e: String) { debugLog("sync error: \(e)"); lastError = e; onStatus() }
 
     /// "Sync now": pull from Notes and Reminders, then push everything from the Mac.
     func syncNow() {
@@ -186,6 +191,7 @@ final class NotesSyncManager {
                     self.markError(denied ? "notes-denied" : r.err.trimmingCharacters(in: .whitespacesAndNewlines))
                     return
                 }
+                debugLog("tagged read ok, \(r.out.count) chars")
                 var notes: [[String: Any]] = []
                 for rec in r.out.components(separatedBy: "\u{1E}") where !rec.isEmpty {
                     let f = rec.components(separatedBy: "\u{1F}")
@@ -216,6 +222,7 @@ final class NotesSyncManager {
     /// items: [{id, name, color, notes (html), tasks: [{lid, text, done, at}]}]
     func push(_ items: [[String: Any]]) {
         lastItems = items
+        debugLog("push \(items.count) items: " + items.map { "\($0["name"] ?? "")(\(($0["tasks"] as? [Any])?.count ?? 0) tasks)" }.joined(separator: ", ") + " enabled=\(enabled) reminders=\(remindersOK) notes=\(status["notes"] ?? "")")
         guard enabled else { return }
         if remindersOK { for it in items { pushReminders(it) } }
         if status["notes"] == "ok" { pushNotes(items) }
@@ -283,6 +290,7 @@ final class NotesSyncManager {
                 }
                 try? self.store.commit()
                 for (lid, r) in created { if let ext = r.calendarItemExternalIdentifier { link.tasks[lid] = ext } }
+                debugLog("reminders \(name): list=\(cal.title) source=\(cal.source.title) found=\((found ?? []).count) created=\(created.count) tasks=\(tasks.count)")
                 self.map.stickies[id] = link
                 self.saveMap()
                 self.setStatus("reminders", "ok")
@@ -313,32 +321,54 @@ final class NotesSyncManager {
     }
 
     private func pushNotes(_ items: [[String: Any]]) {
-        var jobs: [(String, String, String)] = []     // sticky id, note id, body
+        var jobs: [(sid: String, nid: String, body: String, seen: String, extra: Int, ids: [String], sig: String)] = []
         for it in items {
             guard let id = it["id"] as? String, let body = it["notes"] as? String else { continue }
             let link = map.stickies[id] ?? StickyLink()
             if link.noteGone || notSyncing.contains(id) { continue }
             if (it["notesSig"] as? String) == lastNoteSig[id] { continue }
             lastNoteSig[id] = it["notesSig"] as? String
-            jobs.append((id, link.note ?? "", body))
+            let sig = SHA256.hash(data: Data(body.utf8)).map { String(format: "%02x", $0) }.joined()
+            if link.note != nil && link.sig == sig { continue }   // Notes already has exactly this
+            let (text, ids) = Self.splitImages(body)
+            jobs.append((id, link.note ?? "", text, link.noteSeen, link.imgs == nil ? (link.images ?? 0) : 0, ids, sig))
         }
         guard !jobs.isEmpty else { return }
         q.async { [weak self] in
-            for (sid, nid, body) in jobs {
-                let r = NotesSyncManager.osa(NotesSyncManager.writeScript, [NotesSyncManager.folder, nid, body])
+            for j in jobs {
+                // each photo goes in as a real image attachment (a data: URL would only show as "File")
+                let tmp = FileManager.default.temporaryDirectory.appendingPathComponent("rebord-" + UUID().uuidString)
+                try? FileManager.default.createDirectory(at: tmp, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+                var paths: [String] = []
+                for (i, iid) in j.ids.enumerated() {
+                    guard let d = ImageStore.load(iid), let jpeg = NotesSyncManager.jpegForNotes(d) else { continue }
+                    let u = tmp.appendingPathComponent("photo-\(i + 1).jpg")
+                    if (try? jpeg.write(to: u)) != nil { paths.append(u.path) } else { paths.append("") }
+                }
+                let r = NotesSyncManager.osa(NotesSyncManager.writeScript, [NotesSyncManager.folder, j.nid, j.body, j.seen, String(j.extra)] + paths.filter { !$0.isEmpty })
+                try? FileManager.default.removeItem(at: tmp)
+                debugLog("notes write \(j.sid) note=\(j.nid.isEmpty ? "new" : "existing") photos=\(paths.count) ok=\(r.ok) err=\(r.err.prefix(200))")
                 DispatchQueue.main.async {
                     guard let self else { return }
                     if !r.ok {
                         let denied = r.err.contains("-1743")
-                        self.setStatus("notes", denied ? "denied" : "error"); self.lastNoteSig[sid] = nil
+                        self.setStatus("notes", denied ? "denied" : "error"); self.lastNoteSig[j.sid] = nil
                         self.markError(denied ? "notes-denied" : r.err.trimmingCharacters(in: .whitespacesAndNewlines)); return
                     }
-                    if r.out == "ATTACH" { self.notSyncing.insert(sid); self.onStatus(); return }
+                    if r.out == "ATTACH" { self.lastNoteSig[j.sid] = nil; self.notSyncing.insert(j.sid); self.onStatus(); return }
+                    if r.out == "CHANGED" {
+                        // edited in Notes since we last read it: bring that in first, nothing is overwritten
+                        self.lastNoteSig[j.sid] = nil; self.pullNotes(); return
+                    }
                     let parts = r.out.components(separatedBy: "\u{1F}")
-                    guard parts.count == 2 else { return }
-                    var link = self.map.stickies[sid] ?? StickyLink()
-                    link.note = parts[0]; link.noteSeen = parts[1]
-                    self.map.stickies[sid] = link
+                    guard parts.count >= 3 else { return }
+                    var link = self.map.stickies[j.sid] ?? StickyLink()
+                    link.note = parts[0]; link.noteSeen = parts[1]; link.images = nil
+                    // learn how Notes stores each photo, so reading the note back maps it to the same image
+                    var known: [String: String] = [:]
+                    for (k, h) in Self.imageTags(in: parts[2...].joined(separator: "\u{1F}")).map({ $0.hash }).enumerated() where k < j.ids.count { known[h] = j.ids[k] }
+                    link.imgs = known; link.sig = j.sig
+                    self.map.stickies[j.sid] = link
                     self.saveMap()
                     self.setStatus("notes", "ok")
                     self.markOK()
@@ -347,6 +377,59 @@ final class NotesSyncManager {
         }
     }
     private var lastNoteSig: [String: String] = [:]
+
+    /// Takes the photos (<img data-rebord="id">) out of the HTML sent to Notes: they go in as attachments.
+    static func splitImages(_ body: String) -> (String, [String]) {
+        guard let re = try? NSRegularExpression(pattern: #"<div><img data-rebord="([0-9a-f-]+)"></div>|<img data-rebord="([0-9a-f-]+)">"#) else { return (body, []) }
+        var ids: [String] = [], out = body
+        for m in re.matches(in: body, range: NSRange(body.startIndex..., in: body)) {
+            for g in 1...2 { if let r = Range(m.range(at: g), in: body) { ids.append(String(body[r])) } }
+        }
+        out = re.stringByReplacingMatches(in: out, range: NSRange(out.startIndex..., in: out), withTemplate: "")
+        return (out, ids)
+    }
+
+    /// The photos in a note's HTML as Notes gives it: where each sits, its data and a fingerprint of it.
+    static func imageTags(in html: String) -> [(range: Range<String.Index>, data: Data, hash: String)] {
+        guard let re = try? NSRegularExpression(pattern: #"<img[^>]*?src="data:image/[a-z+.-]+;base64,([A-Za-z0-9+/=\s]+)"[^>]*>"#) else { return [] }
+        return re.matches(in: html, range: NSRange(html.startIndex..., in: html)).compactMap { m in
+            guard let r = Range(m.range, in: html), let br = Range(m.range(at: 1), in: html),
+                  let d = Data(base64Encoded: String(html[br]), options: .ignoreUnknownCharacters) else { return nil }
+            return (r, d, SHA256.hash(data: d).map { String(format: "%02x", $0) }.joined())
+        }
+    }
+
+    /// Notes' photos become Rebord images (each saved once, then found again by its fingerprint).
+    func importImages(_ html: String, sid: String) -> String {
+        var link = map.stickies[sid] ?? StickyLink()
+        var known = link.imgs ?? [:], out = html
+        for t in Self.imageTags(in: html).reversed() {
+            var id = known[t.hash]
+            if id == nil || ImageStore.load(id!) == nil, let saved = ImageStore.save(t.data) { id = saved.id; known[t.hash] = saved.id }
+            guard let id else { continue }
+            var w = 0, h = 0
+            if let src = CGImageSourceCreateWithData(t.data as CFData, nil),
+               let p = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any] {
+                w = p[kCGImagePropertyPixelWidth] as? Int ?? 0; h = p[kCGImagePropertyPixelHeight] as? Int ?? 0
+            }
+            out.replaceSubrange(t.range, with: "<img data-rebord=\"\(id)\" width=\"\(w)\" height=\"\(h)\">")
+        }
+        link.imgs = known
+        map.stickies[sid] = link
+        saveMap()
+        return out
+    }
+
+    static func jpegForNotes(_ data: Data) -> Data? {
+        guard let src = CGImageSourceCreateWithData(data as CFData, nil),
+              let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                                                                    kCGImageSourceCreateThumbnailWithTransform: true,
+                                                                    kCGImageSourceThumbnailMaxPixelSize: 1600] as CFDictionary) else { return nil }
+        let out = NSMutableData()
+        guard let dst = CGImageDestinationCreateWithData(out, "public.jpeg" as CFString, 1, nil) else { return nil }
+        CGImageDestinationAddImage(dst, cg, [kCGImageDestinationLossyCompressionQuality: 0.8] as CFDictionary)
+        return CGImageDestinationFinalize(dst) ? out as Data : nil
+    }
 
     // MARK: iPhone → Mac
 
@@ -400,6 +483,7 @@ final class NotesSyncManager {
                     self.markError(denied ? "notes-denied" : r.err.trimmingCharacters(in: .whitespacesAndNewlines))
                     return
                 }
+                debugLog("notes read: \(r.out.components(separatedBy: "\u{1E}").filter { !$0.isEmpty }.count) notes")
                 var seen = Set<String>()
                 for rec in r.out.components(separatedBy: "\u{1E}") where !rec.isEmpty {
                     let f = rec.components(separatedBy: "\u{1F}")
@@ -407,21 +491,26 @@ final class NotesSyncManager {
                     let (nid, mod, name, attach, body) = (f[0], f[1], f[2], f[3], f[4...].joined(separator: "\u{1F}"))
                     seen.insert(nid)
                     if let (sid, link) = self.map.stickies.first(where: { $0.value.note == nid }) {
-                        if attach != "0" { if self.notSyncing.insert(sid).inserted { self.onStatus() }; continue }
+                        // attachments that aren't photos (PDF, drawing, table…) can't be carried: leave that note alone
+                        let photos = Self.imageTags(in: body).count, extra = link.imgs == nil ? (link.images ?? 0) : 0
+                        if (Int(attach) ?? 0) > photos + extra { if self.notSyncing.insert(sid).inserted { self.onStatus() }; continue }
                         if self.notSyncing.remove(sid) != nil { self.onStatus() }
                         if mod > link.noteSeen {
-                            var l = link; l.noteSeen = mod
+                            if extra > 0 { continue }   // still holds old "File" photos: the next push replaces them
+                            let html = self.importImages(body, sid: sid)
+                            var l = self.map.stickies[sid] ?? link; l.noteSeen = mod; l.sig = nil
                             self.map.stickies[sid] = l
                             self.saveMap()
-                            self.send(["id": sid, "notes": body])
+                            self.lastNoteSig[sid] = nil
+                            self.send(["id": sid, "notes": html])
                         }
-                    } else if attach == "0" {
+                    } else if (Int(attach) ?? 0) == Self.imageTags(in: body).count {
                         // a note written in the Rebord folder on the iPhone becomes a new sticky
                         let sid = "n" + UUID().uuidString.prefix(10).lowercased()
                         var l = StickyLink(); l.note = nid; l.noteSeen = mod
                         self.map.stickies[sid] = l
                         self.saveMap()
-                        self.send(["id": sid, "create": true, "name": name, "notes": body])
+                        self.send(["id": sid, "create": true, "name": name, "notes": self.importImages(body, sid: sid)])
                     }
                 }
                 // notes deleted in Notes: don't bring them back
@@ -438,6 +527,13 @@ final class NotesSyncManager {
         if let d = try? JSONSerialization.data(withJSONObject: obj), let s = String(data: d, encoding: .utf8) {
             js("R.syncPull(\(s))")
         }
+    }
+
+    /// The sticky now matches what Notes holds (it was just read from there): no need to write it back.
+    func seen(_ sid: String, notes: String) {
+        guard var l = map.stickies[sid] else { return }
+        l.sig = SHA256.hash(data: Data(notes.utf8)).map { String(format: "%02x", $0) }.joined()
+        map.stickies[sid] = l; saveMap()
     }
 
     /// Mac-side version wins (typed in the last seconds): forget what we know so the next push rewrites it.
@@ -471,6 +567,48 @@ final class NotesSyncManager {
         end if
     """
 
+    /// Test hook (REBORD_NOTES_IMAGE_PROBE=1): how Notes takes an image given in a note's HTML.
+    /// Creates a note in a "Rebord-test" folder, reads it back, then deletes the note and the folder.
+    static func imageProbe() {
+        DispatchQueue.global().async {
+            // a 64×40 purple PNG
+            let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 64, pixelsHigh: 40, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!
+            NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+            NSColor.systemPurple.setFill(); NSRect(x: 0, y: 0, width: 64, height: 40).fill()
+            let b64 = rep.representation(using: .png, properties: [:])!.base64EncodedString()
+            let body = "<div><h1>Probe</h1></div><div>before</div><div><img src=\"data:image/png;base64,\(b64)\"></div><div>after</div>"
+            let script = """
+            on run argv
+                tell application "Notes"
+                    set acc to account "iCloud"
+                    if not (exists folder "Rebord-test" of acc) then make new folder at acc with properties {name:"Rebord-test"}
+                    set f to folder "Rebord-test" of acc
+                    set n to make new note at f with properties {body:(item 1 of argv)}
+                    delay 1
+                    set c1 to count of attachments of n
+                    set b to body of n
+                    set body of n to (item 1 of argv)
+                    delay 1
+                    set c2 to count of attachments of n
+                    set b2 to body of n
+                    delete n
+                    delete f
+                    return (c1 as string) & (character id 31) & (c2 as string) & (character id 31) & b & (character id 31) & b2
+                end tell
+            end run
+            """
+            let r = osa(script, [body])
+            let f = r.out.components(separatedBy: "\u{1F}")
+            debugLog("PROBE ok=\(r.ok) err=\(r.err.prefix(200))")
+            if f.count == 4 {
+                func short(_ s: String) -> String { s.replacingOccurrences(of: #"base64,[A-Za-z0-9+/=]{40,}"#, with: "base64,<…\(s.count)>", options: .regularExpression) }
+                debugLog("PROBE attachments after create=\(f[0]) after rewrite=\(f[1])")
+                debugLog("PROBE body1: \(short(f[2]).prefix(600))")
+                debugLog("PROBE body2: \(short(f[3]).prefix(600))")
+            }
+        }
+    }
+
     static let probeScript = """
     tell application "Notes"
     \(accountPart)
@@ -478,11 +616,16 @@ final class NotesSyncManager {
     end tell
     """
 
+    /// argv: folder, note id, HTML (without photos), modification date last seen, attachments known to be
+    /// Rebord's old "File" photos, then one JPEG path per photo. Replies id ␟ date ␟ HTML as Notes stores it,
+    /// or CHANGED (edited in Notes since: read it first), or ATTACH (holds attachments Rebord can't carry).
     static let writeScript = """
     on run argv
         set folderName to item 1 of argv
         set noteId to item 2 of argv
         set theBody to item 3 of argv
+        set seen to item 4 of argv
+        set extra to (item 5 of argv) as integer
         tell application "Notes"
     \(accountPart)
             if not (exists folder folderName of acc) then make new folder at acc with properties {name:folderName}
@@ -496,10 +639,22 @@ final class NotesSyncManager {
             if n is missing value then
                 set n to make new note at f with properties {body:theBody}
             else
-                if (count of attachments of n) > 0 then return "ATTACH"
+                if seen is not "" and ((modification date of n) as «class isot» as string) > seen then return "CHANGED"
+                set AppleScript's text item delimiters to "<img"
+                set photoCount to (count of text items of (body of n as string)) - 1
+                set AppleScript's text item delimiters to ""
+                if (count of attachments of n) > (photoCount + extra) then return "ATTACH"
                 set body of n to theBody
             end if
-            return (id of n) & (character id 31) & ((modification date of n) as «class isot» as string)
+            repeat with i from 6 to (count of argv)
+                set nBefore to count of attachments of n
+                make new attachment at n with data (POSIX file (item i of argv))
+                -- Notes adds the same photo twice: keep one
+                repeat while (count of attachments of n) > (nBefore + 1)
+                    delete attachment (count of attachments of n) of n
+                end repeat
+            end repeat
+            return (id of n) & (character id 31) & ((modification date of n) as «class isot» as string) & (character id 31) & (body of n)
         end tell
     end run
     """

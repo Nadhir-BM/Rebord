@@ -306,6 +306,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             if !self.stateJSON.isEmpty { Vault.save(self.stateJSON) }
         }
         updates.start()
+        if ProcessInfo.processInfo.environment["REBORD_NOTES_IMAGE_PROBE"] != nil { NotesSyncManager.imageProbe() }
         if let t = ProcessInfo.processInfo.environment["REBORD_OPEN_SETTINGS_AFTER"].flatMap(Double.init) {
             DispatchQueue.main.asyncAfter(deadline: .now() + t) { [weak self] in self?.showSettings(section: "general") }
         }
@@ -456,6 +457,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             debugLog("js: " + (body["msg"] as? String ?? ""))
         case "syncPush":
             phone.push(body["items"] as? [[String: Any]] ?? [])
+        case "syncSeen":
+            if let id = body["id"] as? String, let n = body["notes"] as? String { phone.seen(id, notes: n) }
         case "syncForget":
             if let id = body["id"] as? String { phone.forget(id) }
         case "tourRects":
@@ -640,9 +643,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             let wv = makeWebView(handler: self, page: "settings.html")
             wv.navigationDelegate = self
             w.contentView = wv
-            w.center()
             settingsWindow = w; settingsWeb = wv
         }
+        if let w = settingsWindow, !w.isVisible { centerOnActiveScreen(w) }
         settingsWeb?.evaluateJavaScript("window.S && S.go(\(jsString(section)))", completionHandler: nil)
         pendingSection = section
         NSApp.setActivationPolicy(.regular)
@@ -660,6 +663,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         sendStateToSettings()   // it was closed: bring it up to date
     }
     var pendingSection = "general"
+
+    /// Centres the window on the screen the pointer is on (where you clicked), inside its usable area
+    /// (no menu bar, no Dock), shrinking it if that screen is smaller than the window.
+    func centerOnActiveScreen(_ w: NSWindow) {
+        let mouse = NSEvent.mouseLocation
+        guard let screen = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }) ?? NSScreen.main else { w.center(); return }
+        let vis = screen.visibleFrame
+        var size = w.frame.size
+        size.width = max(min(size.width, vis.width - 40), min(w.minSize.width, vis.width))
+        size.height = max(min(size.height, vis.height - 40), min(w.minSize.height, vis.height))
+        let origin = NSPoint(x: (vis.midX - size.width / 2).rounded(), y: (vis.midY - size.height / 2).rounded())
+        w.setFrame(NSRect(origin: origin, size: size), display: false)
+    }
 
     func windowWillClose(_ n: Notification) {
         if (n.object as? NSWindow) === settingsWindow {

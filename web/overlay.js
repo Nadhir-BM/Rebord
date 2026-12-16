@@ -962,10 +962,9 @@ $("bGear").addEventListener("click", e => openPop("popGear", e.currentTarget, el
   el.onclick = ev => {
     const b = ev.target.closest(".opt"); if (!b) return;
     const a = b.dataset.a; closePop();
-    if (a === "search") post({ type: "openSettings", section: "search" });
-    else if (a === "archived") post({ type: "openSettings", section: "archived" });
-    else if (a === "iphone") post({ type: "openSettings", section: "iphone" });
-    else if (a === "settings") post({ type: "openSettings", section: "general" });
+    const toSettings = { search: "search", archived: "archived", iphone: "iphone", settings: "general" }[a];
+    // Settings opened from a note: the note closes first (even pinned), so the two never sit together
+    if (toSettings) { closeCard(); post({ type: "openSettings", section: toSettings }); }
     else if (a === "new") addSticky();
     else if (a === "pin") $("bPin").click();
     else if (a === "hide") post({ type: "hideAll" });
@@ -1228,7 +1227,7 @@ function ensureLids(box) {
     seen.add(l.dataset.lid);
   });
 }
-const KEEP_TAGS = ["B", "I", "STRONG", "EM", "U", "A", "BR"];
+const KEEP_TAGS = ["B", "I", "STRONG", "EM", "U", "S", "STRIKE", "A", "BR"];
 function cleanInline(el) {
   const c = el.cloneNode(true);
   c.querySelectorAll("*").forEach(e => {
@@ -1251,21 +1250,27 @@ function syncItem(s) {
   box.innerHTML = s.html || "";
   ensureLids(box);
   if (box.innerHTML !== (s.html || "")) s.html = box.innerHTML; // keep the ids
-  const tasks = [], writing = [];
+  // Apple Notes gets the whole sticky, in order: text, bullets, tasks (☐ / ☑, ticked in Reminders) and
+  // photos (the Mac app swaps each <img data-rebord> for the image itself). Reminders gets the tasks.
+  const tasks = [], parts = [];
   [...box.children].forEach(l => {
+    const img = l.querySelector("img[data-img]");
     if (l.classList.contains("t")) {
-      if (l.textContent.trim()) tasks.push({ lid: l.dataset.lid, text: taskText(l), done: !!l.dataset.done, at: l.dataset.at ? +l.dataset.at : 0 });
-    } else if (!l.querySelector("img")) writing.push(l);
+      if (!l.textContent.trim()) return;
+      tasks.push({ lid: l.dataset.lid, text: taskText(l), done: !!l.dataset.done, at: l.dataset.at ? +l.dataset.at : 0 });
+      parts.push({ kind: "task", html: (l.dataset.done ? "☑ " : "☐ ") + esc(l.textContent.trim()) });
+    } else if (img) parts.push({ kind: "img", html: '<img data-rebord="' + esc(img.dataset.img) + '">' });
+    else parts.push({ kind: l.classList.contains("b") ? (l.dataset.n ? "n" : "b") : "p", html: cleanInline(l), empty: !l.textContent.trim() });
   });
-  while (writing.length && !writing[writing.length - 1].textContent.trim()) writing.pop();
-  let html = "<div><h1>" + esc(s.name || t("Untitled")) + "</h1></div>", inList = false;
-  writing.forEach(l => {
-    const isB = l.classList.contains("b");
-    if (isB && !inList) { html += "<ul>"; inList = true; }
-    if (!isB && inList) { html += "</ul>"; inList = false; }
-    html += isB ? "<li>" + cleanInline(l) + "</li>" : "<div>" + cleanInline(l) + "</div>";
+  while (parts.length && parts[parts.length - 1].empty) parts.pop();
+  let html = "<div><h1>" + esc(s.name || t("Untitled")) + "</h1></div>", inList = "";
+  parts.forEach(p => {
+    const want = p.kind === "b" ? "ul" : p.kind === "n" ? "ol" : "";
+    if (inList && inList !== want) { html += "</" + inList + ">"; inList = ""; }
+    if (want && !inList) { html += "<" + want + ">"; inList = want; }
+    html += want ? "<li>" + p.html + "</li>" : "<div>" + p.html + "</div>";
   });
-  if (inList) html += "</ul>";
+  if (inList) html += "</" + inList + ">";
   return { id: s.id, name: s.name || t("Untitled"), color: s.c, notes: html, notesSig: html, tasks };
 }
 const syncOn = () => !!(S && S.settings.sync && S.settings.sync.on);
@@ -1287,21 +1292,41 @@ function pushNow() {
   });
   if (items.length) post({ type: "syncPush", items });
 }
-function notesToLines(html) {
-  const doc = new DOMParser().parseFromString("<body>" + html + "</body>", "text/html").body;
+function notesToLines(html, checks) {
+  const doc = new DOMParser().parseFromString("<body>" + html.normalize("NFC") + "</body>", "text/html").body;
   const out = [];
-  const add = (el, b) => { const d = document.createElement("div"); if (b) d.className = "b"; d.innerHTML = cleanInline(el); out.push(d); };
+  const add = (el, cls, n) => { const d = document.createElement("div"); if (cls) d.className = cls; if (n) d.dataset.n = String(n); d.innerHTML = cleanInline(el); out.push(d); };
+  const photo = im => {
+    const d = document.createElement("div"), id = im.getAttribute("data-rebord");
+    d.className = "img"; d.contentEditable = "false";
+    d.innerHTML = '<img alt="" src="rebord-img://' + esc(id) + '" data-img="' + esc(id) + '" width="' + (+im.getAttribute("width") || 0) + '" height="' + (+im.getAttribute("height") || 0) + '">';
+    out.push(d);
+  };
+  const list = (el, ordered) => [...el.children].forEach((li, k) => {
+    li.querySelectorAll("img[data-rebord]").forEach(photo);
+    if (li.textContent.trim()) add(li, "b", ordered ? k + 1 : 0);
+    li.querySelectorAll(":scope > ul, :scope > ol").forEach(sub => list(sub, sub.tagName === "OL"));
+  });
   [...doc.childNodes].forEach(n => {
     if (n.nodeType === 3) { if (n.textContent.trim()) { const sp = document.createElement("span"); sp.textContent = n.textContent; add(sp); } return; }
     if (n.nodeType !== 1) return;
-    if (n.tagName === "UL" || n.tagName === "OL") { n.querySelectorAll("li").forEach(li => add(li, true)); return; }
+    if (n.tagName === "UL" || n.tagName === "OL") return list(n, n.tagName === "OL");
     const inner = n.querySelector("ul,ol");
-    if (inner) { inner.querySelectorAll("li").forEach(li => add(li, true)); return; }
+    if (inner) return list(inner, inner.tagName === "OL");
+    const ims = n.querySelectorAll("img[data-rebord]");
+    if (ims.length) { ims.forEach(im => im.remove()); if (n.textContent.trim()) add(n); ims.forEach(photo); return; }
     add(n);
   });
   out.shift(); // the first line is the note's title: the sticky's name
-  while (out.length && !out[out.length - 1].textContent.trim()) out.pop();
-  return out;
+  const blank = d => !d.classList.contains("img") && !d.textContent.trim();
+  const kept = out.filter((d, i) => {
+    const m = /^([☐☑])\s+(.*)$/.exec(d.textContent.trim());
+    if (m) { if (checks) checks.push({ done: m[1] === "☑", text: m[2].normalize("NFC").replace(/\s+/g, " ").trim() }); return false; } // tasks: their own lines
+    if (d.innerHTML === "<br><br>") return false;                        // an old "File" photo
+    return !(i > 0 && blank(d) && blank(out[i - 1])); // no double blank lines
+  });
+  while (kept.length && blank(kept[kept.length - 1])) kept.pop();
+  return kept;
 }
 function syncPull(msg) {
   if (!S) return;
@@ -1322,10 +1347,20 @@ function syncPull(msg) {
   const box = document.createElement("div");
   box.innerHTML = s.html || "";
   if (msg.notes != null) {
+    // text, lists and photos come from Notes; tasks stay the Mac's lines (Reminders keeps them in step),
+    // ticked or unticked as ☑ / ☐ says in the note, and a new ☐ line becomes a task
     const tasks = [...box.children].filter(l => l.classList.contains("t"));
+    const checks = [];
     box.innerHTML = "";
-    notesToLines(msg.notes).forEach(l => box.appendChild(l));
-    tasks.forEach(t => box.appendChild(t));
+    notesToLines(msg.notes, checks).forEach(l => box.appendChild(l));
+    const norm = x => x.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase(); // Notes sends accents decomposed
+    checks.forEach(c => {
+      const l = tasks.find(t => !t._seen && (norm(t.textContent) === norm(c.text) || norm(taskText(t)) === norm(c.text)));
+      if (l) { l._seen = true; if (c.done) l.dataset.done = "1"; else delete l.dataset.done; }
+      else if (c.text) { const d = document.createElement("div"); d.className = "t"; d.textContent = c.text; if (c.done) d.dataset.done = "1"; d._seen = true; tasks.push(d); }
+    });
+    tasks.forEach(t => { delete t._seen; box.appendChild(t); });
+    ensureLids(box);
   }
   (msg.tasks || []).forEach(t => {
     let l = box.querySelector(':scope > div.t[data-lid="' + CSS.escape(t.lid) + '"]');
@@ -1341,7 +1376,13 @@ function syncPull(msg) {
   s.html = html === "<div><br></div>" ? "" : html;
   s.dues = [...box.querySelectorAll("div.t[data-at]:not([data-done])")].map(l => +l.dataset.at);
   s.updated = Date.now();
-  lastSent[s.id] = JSON.stringify(syncItem(s)); // don't echo it straight back
+  const echo = syncItem(s);
+  lastSent[s.id] = JSON.stringify(echo); // don't echo it straight back
+  if (msg.notes != null) {
+    // Notes already holds this text: only Reminders still needs the tasks
+    post({ type: "syncSeen", id: s.id, notes: echo.notes });
+    delete lastSent[s.id]; schedulePush();
+  }
   if (live) { body.innerHTML = s.html || "<div><br></div>"; normalize(); refreshTasks(); updateChrome(); }
   post({ type: "save", state: JSON.stringify(S) });
   layout();
