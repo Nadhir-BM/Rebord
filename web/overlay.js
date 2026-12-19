@@ -69,7 +69,7 @@ function boot(state, defaults) {
 }
 let saveT = null;
 function save() { clearTimeout(saveT); saveT = setTimeout(saveNow, 250); }
-function saveNow() { clearTimeout(saveT); post({ type: "save", state: JSON.stringify(S) }); schedulePush(); }
+function saveNow() { clearTimeout(saveT); mlPush(); post({ type: "save", state: JSON.stringify(S) }); schedulePush(); }
 
 const curS = () => S.stickies[cur];
 function isDue(s) { const now = Date.now(); return (s.dues || []).some(t => t <= now); }
@@ -972,6 +972,7 @@ $("bGear").addEventListener("click", e => openPop("popGear", e.currentTarget, el
     <button class="opt" data-a="search">${t("Search notes")}</button>
     <button class="opt" data-a="archived">${t("Archived notes")}</button>
     <button class="opt" data-a="iphone">${t("iPhone sync")}</button>
+    ${mlInstalled && !curS().ro ? `<button class="opt" data-a="mylaunch">${t("Show in MyLaunch")}${S.mylaunch && S.mylaunch.id === curS().id ? "<kbd>✓</kbd>" : ""}</button>` : ""}
     <hr>
     <button class="opt" data-a="new">${t("New sticky")}<kbd>⌘N</kbd></button>
     <button class="opt" data-a="pin">${curS().pinned ? t("Unpin") : t("Pin it open")}</button>
@@ -984,6 +985,7 @@ $("bGear").addEventListener("click", e => openPop("popGear", e.currentTarget, el
     const toSettings = { search: "search", archived: "archived", iphone: "iphone", settings: "general" }[a];
     // Settings opened from a note: the note closes first (even pinned), so the two never sit together
     if (toSettings) { closeCard(); post({ type: "openSettings", section: toSettings }); }
+    else if (a === "mylaunch") { const on = S.mylaunch && S.mylaunch.id === curS().id; mlLink(on ? "" : curS().id); toast(on ? t("No longer in MyLaunch") : t("Shown in MyLaunch's Quick Note")); }
     else if (a === "new") addSticky();
     else if (a === "pin") $("bPin").click();
     else if (a === "hide") post({ type: "hideAll" });
@@ -1411,6 +1413,7 @@ function syncPull(msg) {
     delete lastSent[s.id]; schedulePush();
   }
   if (live) { body.innerHTML = s.html || "<div><br></div>"; normalize(); refreshTasks(); updateChrome(); }
+  mlPush();
   post({ type: "save", state: JSON.stringify(S) });
   layout();
 }
@@ -1523,6 +1526,145 @@ document.addEventListener("keydown", e => {
   normalize(); bodyChanged(); flushBody();
 }, true);
 
+/* ───────────────────────── MyLaunch's Quick Note widget ─────────────────────────
+   One sticky, picked by you, is the same note as the widget. The widget only holds plain text: tasks are
+   ☐ / ☑ lines, bullets •. Coming back, lines that didn't change keep their formatting, reminders and
+   photos (photos stay here). S.mylaunch = { id, w: the widget's text, n: the sticky's text } when both
+   last agreed, which tells which side changed. */
+let mlInstalled = false, mlText = "";
+let mlWait = null;                 // a write the widget hasn't confirmed: the text it was based on
+const mlBox = s => { const b = document.createElement("div"); b.innerHTML = s.html || ""; return b; };
+const mlClean = x => x.normalize("NFC").replace(/\u00a0/g, " ").replace(/\s+$/, "");
+function mlLines(box) {            // [{ el, text }] for every line but the photos
+  let n = 0;
+  return [...box.children].filter(l => !l.querySelector("img")).map(l => {
+    n = l.classList.contains("b") && l.dataset.n ? n + 1 : 0;
+    const tx = mlClean(l.textContent).replace(/\s+/g, " ");
+    const pre = !tx ? "" : l.classList.contains("t") ? (l.dataset.done ? "☑ " : "☐ ") : n ? n + ". " : l.classList.contains("b") ? "• " : "";
+    return { el: l, text: pre + tx };
+  });
+}
+const mlRender = box => mlLines(box).map(l => l.text).join("\n").replace(/\s+$/, "");
+function mlParse(raw) {
+  const x = mlClean(raw).replace(/\s+/g, " ");
+  let m;
+  if ((m = /^ ?(?:[-*•] ?)?(☐|☑|✓|✔|\[ ?\]|\[[xX]\]) ?(\S.*)$/.exec(x))) return { cls: "t", done: !/^(☐|\[ ?\])$/.test(m[1]), text: m[2] };
+  if ((m = /^ ?[-*•] (\S.*)$/.exec(x))) return { cls: "b", text: m[1] };
+  if ((m = /^ ?(\d{1,3})\. (\S.*)$/.exec(x))) return { cls: "b", n: m[1], text: m[2] };
+  return { cls: "", text: x };
+}
+const mlCanon = p => (p.cls === "t" ? (p.done ? "☑ " : "☐ ") : p.n ? p.n + ". " : p.cls === "b" ? "• " : "") + p.text;
+function mlSetLine(el, p) {
+  if (mlClean(el.textContent).replace(/\s+/g, " ") !== p.text) { if (p.text) el.textContent = p.text; else el.innerHTML = "<br>"; }
+  setLineType(el, p.cls);
+  if (p.n) el.dataset.n = p.n; else delete el.dataset.n;
+  if (p.cls !== "t") { delete el.dataset.lid; return el; }
+  if (p.done) el.dataset.done = "1"; else delete el.dataset.done;
+  const tx = el.textContent, r = parseWhen(tx);
+  if (!r) { delete el.dataset.ph; delete el.dataset.at; }
+  else { const ph = tx.slice(r.s, r.e).trim().toLowerCase(); if (el.dataset.ph !== ph || !el.dataset.at) { el.dataset.ph = ph; el.dataset.at = String(r.at); } }
+  return el;
+}
+/** Makes the sticky's lines say `text`, touching only the lines that differ. Returns how many stayed. */
+function mlApply(box, text) {
+  const old = mlLines(box), neu = text ? text.split("\n").map(mlParse) : [];
+  const a = old.map(l => l.text), b = neu.map(mlCanon), A = a.length, B = b.length;
+  let pre = 0, suf = 0;
+  while (pre < A && pre < B && a[pre] === b[pre]) pre++;
+  while (suf < A - pre && suf < B - pre && a[A - 1 - suf] === b[B - 1 - suf]) suf++;
+  const m = A - pre - suf, k = B - pre - suf, pairs = [];   // longest common lines in what's left
+  if (m * k <= 1e6) {
+    const L2 = Array.from({ length: m + 1 }, () => new Uint32Array(k + 1));
+    for (let i = m - 1; i >= 0; i--) for (let j = k - 1; j >= 0; j--) L2[i][j] = a[pre + i] === b[pre + j] ? L2[i + 1][j + 1] + 1 : Math.max(L2[i + 1][j], L2[i][j + 1]);
+    for (let i = 0, j = 0; i < m && j < k;) { if (a[pre + i] === b[pre + j]) pairs.push([pre + i++, pre + j++]); else if (L2[i + 1][j] >= L2[i][j + 1]) i++; else j++; }
+  }
+  const kept = pre + suf + pairs.length;
+  let i = pre, j = pre, last = pre ? old[pre - 1].el : null;
+  const put = p => { const d = mlSetLine(document.createElement("div"), p); if (last) last.after(d); else box.prepend(d); last = d; };
+  pairs.concat([[A - suf, B - suf]]).forEach(([pi, pj]) => {
+    // same text in this gap (a tick, a move) goes to the same line; then the others, in order
+    const gone = old.slice(i, pi), words = l => parseText(l.text);
+    const want = neu.slice(j, pj).map(p => ({ p, o: null }));
+    want.forEach(w => { const x = gone.findIndex(o => o && w.p.text && words(o) === w.p.text); if (x >= 0) { w.o = gone[x]; gone[x] = null; } });
+    want.forEach(w => { if (!w.o) { const x = gone.findIndex(Boolean); if (x >= 0 && gone.filter(Boolean).length) { w.o = gone[x]; gone[x] = null; } } });
+    want.forEach(w => {
+      if (!w.o) { put(w.p); return; }
+      mlSetLine(w.o.el, w.p);
+      if (last && last.compareDocumentPosition(w.o.el) & Node.DOCUMENT_POSITION_PRECEDING) last.after(w.o.el);
+      last = w.o.el;
+    });
+    gone.forEach(o => o && o.el.remove());
+    if (pi < A) last = old[pi].el;
+    i = pi + 1; j = pj + 1;
+  });
+  return kept;
+}
+const parseText = x => mlParse(x).text;
+/** Both sides changed: nothing is dropped, the widget's new lines are added under the sticky's. */
+function mlMerge(box, text, base) {
+  const have = new Set([...mlLines(box).map(l => l.text), ...(base || "").split("\n").map(x => mlCanon(mlParse(x)))]);
+  const words = new Set([...have].map(parseText));
+  const more = text.split("\n").map(mlParse).filter(p => p.text && !words.has(p.text));
+  while (more.length && box.lastElementChild && !box.lastElementChild.querySelector("img") && !box.lastElementChild.textContent.trim()) box.lastElementChild.remove();
+  more.forEach(p => box.appendChild(mlSetLine(document.createElement("div"), p)));
+}
+function mlStore(s, box) {
+  ensureLids(box);
+  s.html = box.innerHTML === "<div><br></div>" ? "" : box.innerHTML;
+  s.dues = [...box.querySelectorAll("div.t[data-at]:not([data-done])")].map(l => +l.dataset.at);
+  s.updated = Date.now();
+  if (cur >= 0 && curS() === s) { body.innerHTML = s.html || "<div><br></div>"; normalize(); refreshTasks(); updateChrome(); }
+}
+/** The sticky changed: write it to the widget (the Mac app refuses if the widget changed meanwhile). */
+function mlPush() {
+  const l = S && S.mylaunch; if (!l || !mlInstalled) return;
+  const s = S.stickies.find(x => x.id === l.id);
+  const n = s ? mlRender(mlBox(s)) : "";
+  if (!s) delete S.mylaunch;                      // archived or deleted: its text leaves the widget too
+  else if (n === l.n) return;
+  const was = l.w;
+  l.w = l.n = n; mlText = n;
+  if (was !== n) mlWait = mlWait === null ? was || "" : mlWait;
+  if (was !== n) post({ type: "myLaunchWrite", text: n, was });
+}
+/** The widget's text, at start and each time it changes. */
+function myLaunch(installed, text, rejected) {
+  mlInstalled = !!installed;
+  if (text !== null) mlText = text;
+  const l = S && S.mylaunch; if (!l || !mlInstalled) return;
+  if (text === null) { mlPush(); return; }        // MyLaunch was reset, not emptied by you: the sticky stays
+  const s = S.stickies.find(x => x.id === l.id);
+  if (!s) return;
+  if (text === l.w && !rejected) { mlWait = null; mlPush(); return; }
+  const base = mlWait !== null ? mlWait : rejected ? "" : l.w, clash = rejected || mlWait !== null;
+  mlWait = null;
+  if (cur >= 0 && curS() === s) flushBody();
+  const box = mlBox(s), n = mlRender(box);
+  if (clash || n !== l.n) { mlMerge(box, text, base); l.n = null; }   // null: send the result back
+  else {
+    const copy = Object.assign(clone(s), { id: uid(), archivedAt: Date.now(), pinned: false, dues: [] });
+    const lines = n.split("\n").filter(Boolean).length, keptLines = mlApply(box, text);
+    // emptied or fully replaced from the widget, in one go: the old version waits in Archived
+    if (lines && (!text.trim() || (lines > 1 && !keptLines))) {
+      const c = mlBox(copy); c.querySelectorAll("[data-lid]").forEach(x => x.removeAttribute("data-lid")); copy.html = c.innerHTML;
+      S.archived.unshift(copy);
+    }
+    l.n = mlRender(box);                          // agreed: what the widget wrote isn't rewritten under your fingers
+  }
+  l.w = text;
+  mlStore(s, box); save(); layout();
+}
+function mlLink(id) {
+  if (cur >= 0) flushBody();
+  const old = S.mylaunch, s = S.stickies.find(x => x.id === id && !x.ro);
+  if (old && old.id === (s && s.id)) return;
+  delete S.mylaunch; mlWait = null;
+  if (!s) { if (old) { post({ type: "myLaunchWrite", text: "", was: old.w }); mlText = ""; } saveNow(); return; }
+  if (!old && mlText.trim()) { const box = mlBox(s); mlMerge(box, mlText, ""); mlStore(s, box); } // what was in the widget joins the sticky
+  S.mylaunch = { id: s.id, w: mlText, n: null };
+  saveNow(); layout();
+}
+
 /* ───────────────────────── sync now button ───────────────────────── */
 let syncInfo = { on: false, syncing: false, error: "" }, syncDoneT = null;
 function drawSyncButton() {
@@ -1604,6 +1746,7 @@ window.R = {
   syncPull,
   syncStatus,
   notesTagged,
+  myLaunch,
   syncNow() { lastSent = {}; schedulePush(true); },
   insets(i) { I = Object.assign({ top: 0, bottom: 0, left: 0, right: 0 }, i); if (S) layout(); },
   pointer(x, y, b) { onPointer(x, y, b); },
@@ -1638,6 +1781,7 @@ window.R = {
         desk.classList.toggle("hidden", hiddenAll);
         reportRects(true); break;
       case "newSticky": addSticky(); break;
+      case "linkMyLaunch": mlLink(c.id); break;
       case "unignoreNotes": S.ignoredNotes = []; save(); post({ type: "syncNow" }); break;
       case "tour": tour(c.step); break;
       case "resetSettings":

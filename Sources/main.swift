@@ -276,6 +276,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     var saveWork: DispatchWorkItem?
     let dictation = Dictation()
     let phone = NotesSyncManager()
+    let myLaunch = MyLaunchLink()
     let updates = GitHubUpdateManager.shared
     let updateWindow = UpdateWindowController()
     let onboarding = OnboardingManager()
@@ -297,6 +298,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         buildPanel()
         buildStatusItem()
         phone.js = { [weak self] code in self?.js(code) }
+        myLaunch.onText = { [weak self] text, rejected in self?.sendMyLaunch(text, rejected: rejected) }
         LocalizationManager.shared.onChange = { [weak self] in self?.languageChanged() }
         updates.onChange = { [weak self] in self?.pushStateToSettings() }
         updates.onAvailable = { [weak self] in guard let self else { return }; self.updateWindow.show(self.updates) }
@@ -400,6 +402,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             let st = stateJSON.isEmpty ? "null" : stateJSON
             web.evaluateJavaScript(LocalizationManager.shared.webScript, completionHandler: nil)
             web.evaluateJavaScript("R.boot(\(st), \(DefaultSettingsManager.json))", completionHandler: nil)
+            sendMyLaunch(myLaunch.text, rejected: false)   // what was written in the widget while Rebord was closed
+            myLaunch.start()
             placePanel()
         } else if webView === settingsWeb {
             webView.evaluateJavaScript(LocalizationManager.shared.webScript, completionHandler: nil)
@@ -459,6 +463,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             phone.push(body["items"] as? [[String: Any]] ?? [])
         case "syncSeen":
             if let id = body["id"] as? String, let n = body["notes"] as? String { phone.seen(id, notes: n) }
+        case "myLaunchWrite":
+            if let t = body["text"] as? String { myLaunch.write(t, was: body["was"] as? String ?? "") }
         case "syncForget":
             if let id = body["id"] as? String { phone.forget(id) }
         case "tourRects":
@@ -499,6 +505,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             setLogin(body["on"] as? Bool ?? false)
         default: break
         }
+    }
+
+    func sendMyLaunch(_ text: String?, rejected: Bool) {
+        js("R.myLaunch(\(myLaunch.installed), \(text.map(jsString) ?? "null"), \(rejected))")
     }
 
     func forward(_ cmd: Any) {
@@ -704,7 +714,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         let langs = SFSpeechRecognizer.supportedLocales().map { $0.identifier }.sorted()
         let extra: [String: Any] = ["screens": screens, "langs": langs, "version": "1.0",
                                     "login": SMAppService.mainApp.status == .enabled, "section": pendingSection,
-                                    "sync": phone.statusInfo, "update": updates.info, "notSyncing": Array(phone.notSyncing)]
+                                    "sync": phone.statusInfo, "update": updates.info, "notSyncing": Array(phone.notSyncing),
+                                    "myLaunch": myLaunch.installed]
         let ex = (try? JSONSerialization.data(withJSONObject: extra)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
         let st = stateJSON.isEmpty ? "null" : stateJSON
         sw.evaluateJavaScript("window.S && S.state(\(st), \(ex))", completionHandler: nil)

@@ -322,3 +322,14 @@
 "%@ tasks" = "%@ tâches";
 "1 done" = "1 faite";
 "%@ done" = "%@ faites";
+
+/* MyLaunch */
+"Show in MyLaunch" = "Afficher dans MyLaunch";
+"No longer in MyLaunch" = "N'est plus dans MyLaunch";
+"Shown in MyLaunch's Quick Note" = "Affichée dans la Note Rapide de MyLaunch";
+"One sticky, also in the Quick Note widget of MyLaunch. Write in either one, the other follows at once." = "Une note, aussi dans le widget Note Rapide de MyLaunch. Écrivez dans l'un ou l'autre, l'autre suit aussitôt.";
+"In MyLaunch's Quick Note" = "Dans la Note Rapide de MyLaunch";
+"Only in Rebord" = "Seulement dans Rebord";
+"<b>Not in MyLaunch yet?</b> Add the Quick Note widget from MyLaunch's widget gallery." = "<b>Pas encore dans MyLaunch ?</b> Ajoutez le widget Note Rapide depuis la galerie de widgets de MyLaunch.";
+"<b>What you see there.</b> The widget shows plain text: tasks are ☐ and ☑. Start a line with ☐ or [] to add a task. Photos and bold stay in Rebord." = "<b>Ce que vous y voyez.</b> Le widget affiche du texte simple : les tâches sont des ☐ et ☑. Commencez une ligne par ☐ ou [] pour ajouter une tâche. Les photos et le gras restent dans Rebord.";
+"<b>Good to know.</b> MyLaunch keeps this text unencrypted on your Mac: don't pick a sticky with passwords. If you empty the note from the widget, the old version goes to Archived notes." = "<b>Bon à savoir.</b> MyLaunch garde ce texte non chiffré sur votre Mac : ne choisissez pas une note avec des mots de passe. Si vous videz la note depuis le widget, l'ancienne version va dans les notes archivées.";
