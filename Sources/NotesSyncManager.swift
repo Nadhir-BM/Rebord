@@ -222,7 +222,7 @@ final class NotesSyncManager {
     /// items: [{id, name, color, notes (html), tasks: [{lid, text, done, at}]}]
     func push(_ items: [[String: Any]]) {
         lastItems = items
-        debugLog("push \(items.count) items: " + items.map { "\($0["name"] ?? "")(\(($0["tasks"] as? [Any])?.count ?? 0) tasks)" }.joined(separator: ", ") + " enabled=\(enabled) reminders=\(remindersOK) notes=\(status["notes"] ?? "")")
+        debugLog("push \(items.count) items: " + items.map { "\($0["name"] ?? "")(\(($0["tasks"] as? [Any])?.count ?? 0) tasks)" }.joined(separator: ", ") + " ax=\(NotesChecklist.trusted) enabled=\(enabled) reminders=\(remindersOK) notes=\(status["notes"] ?? "")")
         guard enabled else { return }
         if remindersOK { for it in items { pushReminders(it) } }
         if status["notes"] == "ok" { pushNotes(items) }
@@ -321,7 +321,7 @@ final class NotesSyncManager {
     }
 
     private func pushNotes(_ items: [[String: Any]]) {
-        var jobs: [(sid: String, nid: String, body: String, seen: String, extra: Int, ids: [String], sig: String)] = []
+        var jobs: [(sid: String, nid: String, body: String, seen: String, extra: Int, ids: [String], sig: String, checks: [NotesChecklist.Item])] = []
         for it in items {
             guard let id = it["id"] as? String, let body = it["notes"] as? String else { continue }
             let link = map.stickies[id] ?? StickyLink()
@@ -330,8 +330,10 @@ final class NotesSyncManager {
             lastNoteSig[id] = it["notesSig"] as? String
             let sig = SHA256.hash(data: Data(body.utf8)).map { String(format: "%02x", $0) }.joined()
             if link.note != nil && link.sig == sig { continue }   // Notes already has exactly this
-            let (text, ids) = Self.splitImages(body)
-            jobs.append((id, link.note ?? "", text, link.noteSeen, link.imgs == nil ? (link.images ?? 0) : 0, ids, sig))
+            var (text, ids) = Self.splitImages(body)
+            let checks = Self.taskItems(&text, native: NotesChecklist.trusted)
+            if !checks.isEmpty && !NotesChecklist.trusted && !askedAX { askedAX = true; NotesChecklist.requestPermission() }
+            jobs.append((id, link.note ?? "", text, link.noteSeen, link.imgs == nil ? (link.images ?? 0) : 0, ids, sig, checks))
         }
         guard !jobs.isEmpty else { return }
         q.async { [weak self] in
@@ -345,8 +347,17 @@ final class NotesSyncManager {
                     let u = tmp.appendingPathComponent("photo-\(i + 1).jpg")
                     if (try? jpeg.write(to: u)) != nil { paths.append(u.path) } else { paths.append("") }
                 }
-                let r = NotesSyncManager.osa(NotesSyncManager.writeScript, [NotesSyncManager.folder, j.nid, j.body, j.seen, String(j.extra)] + paths.filter { !$0.isEmpty })
+                var r = NotesSyncManager.osa(NotesSyncManager.writeScript, [NotesSyncManager.folder, j.nid, j.body, j.seen, String(j.extra)] + paths.filter { !$0.isEmpty })
                 try? FileManager.default.removeItem(at: tmp)
+                // tasks become real checklist items, ticked as on the Mac; Notes' date moves, so read it again
+                if r.ok, !j.checks.isEmpty, NotesChecklist.trusted, let nid = r.out.components(separatedBy: "\u{1F}").first, nid.hasPrefix("x-coredata") {
+                    let done = NotesChecklist.apply(noteId: nid, items: j.checks)
+                    let m = NotesSyncManager.osa(NotesSyncManager.infoScript, [nid])
+                    debugLog("notes checklist \(j.sid): applied=\(done)")
+                    if m.ok, !m.out.isEmpty {
+                        var p = r.out.components(separatedBy: "\u{1F}"); if p.count >= 2 { p[1] = m.out; r = (r.ok, p.joined(separator: "\u{1F}"), r.err) }
+                    }
+                }
                 debugLog("notes write \(j.sid) note=\(j.nid.isEmpty ? "new" : "existing") photos=\(paths.count) ok=\(r.ok) err=\(r.err.prefix(200))")
                 DispatchQueue.main.async {
                     guard let self else { return }
@@ -377,6 +388,28 @@ final class NotesSyncManager {
         }
     }
     private var lastNoteSig: [String: String] = [:]
+    private var askedAX = false
+
+    /// Task lines from the overlay (<span data-task="0|1">text</span>): plain lines that Accessibility then
+    /// turns into checklist items, or ☐ / ☑ lines when Rebord may not drive Notes.
+    static func taskItems(_ body: inout String, native: Bool) -> [NotesChecklist.Item] {
+        guard let re = try? NSRegularExpression(pattern: #"<span data-task="([01])">(.*?)</span>"#) else { return [] }
+        var items: [NotesChecklist.Item] = []
+        for m in re.matches(in: body, range: NSRange(body.startIndex..., in: body)).reversed() {
+            guard let r = Range(m.range, in: body), let dr = Range(m.range(at: 1), in: body), let tr = Range(m.range(at: 2), in: body) else { continue }
+            let done = body[dr] == "1", html = String(body[tr])
+            let plain = (try? NSAttributedString(data: Data(html.utf8), options: [.documentType: NSAttributedString.DocumentType.html, .characterEncoding: String.Encoding.utf8.rawValue], documentAttributes: nil).string) ?? html
+            items.insert(.init(text: plain.trimmingCharacters(in: .whitespacesAndNewlines), done: done), at: 0)
+            body.replaceSubrange(r, with: native ? html : (done ? "☑ " : "☐ ") + html)
+        }
+        return items
+    }
+
+    static let infoScript = """
+    on run argv
+        tell application "Notes" to return ((modification date of note id (item 1 of argv)) as «class isot» as string)
+    end run
+    """
 
     /// Takes the photos (<img data-rebord="id">) out of the HTML sent to Notes: they go in as attachments.
     static func splitImages(_ body: String) -> (String, [String]) {
@@ -502,7 +535,17 @@ final class NotesSyncManager {
                             self.map.stickies[sid] = l
                             self.saveMap()
                             self.lastNoteSig[sid] = nil
-                            self.send(["id": sid, "notes": html])
+                            if NotesChecklist.trusted {
+                                // the checklist's ticks aren't in the HTML: read them from Notes itself
+                                self.q.async {
+                                    let items = NotesChecklist.read(noteId: nid) ?? []
+                                    DispatchQueue.main.async {
+                                        self.send(["id": sid, "notes": html, "checks": items.map { ["text": $0.text, "done": $0.done] }])
+                                    }
+                                }
+                            } else {
+                                self.send(["id": sid, "notes": html])
+                            }
                         }
                     } else if (Int(attach) ?? 0) == Self.imageTags(in: body).count {
                         // a note written in the Rebord folder on the iPhone becomes a new sticky

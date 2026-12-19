@@ -316,3 +316,9 @@
 "Your tabs are waiting on the side of the screen. You can see this tutorial again from Settings → Help." = "Vos onglets vous attendent sur le côté de l'écran. Vous pouvez revoir ce tutoriel dans Réglages → Aide.";
 "Your voice is turned into text on your Mac. No audio is saved." = "Votre voix est transformée en texte sur votre Mac. Aucun son n'est enregistré.";
 "← Back" = "← Retour";
+
+/* Note summary under the name */
+"1 task" = "1 tâche";
+"%@ tasks" = "%@ tâches";
+"1 done" = "1 faite";
+"%@ done" = "%@ faites";

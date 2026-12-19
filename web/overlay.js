@@ -355,6 +355,7 @@ function open(i, how = "hover", focus = false) {
     lines().forEach(l => { l.style.removeProperty("--i"); if (!l.getAttribute("style")) l.removeAttribute("style"); });
   }, 800);
   layout();
+  fitFoot();
   if (focus) takeKeyboard(true);
 }
 function closeCard() {
@@ -440,6 +441,24 @@ function updateChrome() {
   const empty = body.textContent.trim() === "" && body.children.length <= 1 && !body.querySelector("div.t,div.b,img");
   $("ph").classList.toggle("off", !empty);
   $("bClear").hidden = !body.querySelector("div.t[data-done]");
+  updateMeta();
+  fitFoot();
+}
+// "3 tasks · 1 done" under the name
+function updateMeta() {
+  const all = body.querySelectorAll("div.t").length, done = body.querySelectorAll("div.t[data-done]").length;
+  const parts = [];
+  if (all) parts.push(all === 1 ? t("1 task") : t("%@ tasks", all));
+  if (done) parts.push(done === 1 ? t("1 done") : t("%@ done", done));
+  const m = $("cMeta"), txt = parts.join(" · ");
+  if (m.textContent !== txt) m.textContent = txt;
+}
+// the buttons under the note must never run under the sync and mic buttons
+function fitFoot() {
+  const f = card.querySelector(".c-foot");
+  f.classList.remove("tight");
+  if (f.scrollWidth > f.clientWidth + 1) f.classList.add("tight");
+  ["bArchive", "bDelete", "bClear"].forEach(id => { const b = $(id); b.title = b.querySelector("span").textContent; });
 }
 
 const lines = () => [...body.children];
@@ -1053,7 +1072,7 @@ $("bArchive").addEventListener("click", () => leaveWith("stow", i => {
   s.archivedAt = Date.now(); S.archived.unshift(s);
 }));
 let delT = null;
-function resetDelete() { clearTimeout(delT); const b = $("bDelete"); b.classList.remove("warn"); b.querySelector("span").textContent = cur >= 0 && curS().ro ? t("Remove from the side") : t("Delete"); }
+function resetDelete() { clearTimeout(delT); const b = $("bDelete"); b.classList.remove("warn"); b.querySelector("span").textContent = cur >= 0 && curS().ro ? t("Remove from the side") : t("Delete"); fitFoot(); }
 $("roOpen").addEventListener("click", () => { if (cur >= 0 && curS().ro) post({ type: "showNote", note: curS().ro }); });
 $("bDelete").addEventListener("click", () => {
   const b = $("bDelete");
@@ -1064,7 +1083,7 @@ $("bDelete").addEventListener("click", () => {
     return;
   }
   if (!b.classList.contains("warn")) {
-    b.classList.add("warn"); b.querySelector("span").textContent = t("Click again to delete");
+    b.classList.add("warn"); b.querySelector("span").textContent = t("Click again to delete"); fitFoot();
     delT = setTimeout(resetDelete, 2500); return;
   }
   resetDelete();
@@ -1258,7 +1277,8 @@ function syncItem(s) {
     if (l.classList.contains("t")) {
       if (!l.textContent.trim()) return;
       tasks.push({ lid: l.dataset.lid, text: taskText(l), done: !!l.dataset.done, at: l.dataset.at ? +l.dataset.at : 0 });
-      parts.push({ kind: "task", html: (l.dataset.done ? "☑ " : "☐ ") + esc(l.textContent.trim()) });
+      // the Mac app makes it a real Notes checklist item (or a ☐ / ☑ line without Accessibility)
+      parts.push({ kind: "task", html: '<span data-task="' + (l.dataset.done ? 1 : 0) + '">' + esc(l.textContent.trim()) + "</span>" });
     } else if (img) parts.push({ kind: "img", html: '<img data-rebord="' + esc(img.dataset.img) + '">' });
     else parts.push({ kind: l.classList.contains("b") ? (l.dataset.n ? "n" : "b") : "p", html: cleanInline(l), empty: !l.textContent.trim() });
   });
@@ -1292,7 +1312,7 @@ function pushNow() {
   });
   if (items.length) post({ type: "syncPush", items });
 }
-function notesToLines(html, checks) {
+function notesToLines(html, checks, native) {
   const doc = new DOMParser().parseFromString("<body>" + html.normalize("NFC") + "</body>", "text/html").body;
   const out = [];
   const add = (el, cls, n) => { const d = document.createElement("div"); if (cls) d.className = cls; if (n) d.dataset.n = String(n); d.innerHTML = cleanInline(el); out.push(d); };
@@ -1318,6 +1338,13 @@ function notesToLines(html, checks) {
     add(n);
   });
   out.shift(); // the first line is the note's title: the sticky's name
+  // Notes checklist items (read by the Mac app, with their state) are tasks, not bullets
+  const nat = (native || []).map(c => ({ text: c.text.normalize("NFC").replace(/\s+/g, " ").trim(), done: !!c.done }));
+  for (let i = 0; i < out.length && nat.length; i++) {
+    const tx = out[i].textContent.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
+    const k = nat.findIndex(c => c.text.toLowerCase() === tx);
+    if (k >= 0) { if (checks) checks.push(nat.splice(k, 1)[0]); out.splice(i--, 1); }
+  }
   const blank = d => !d.classList.contains("img") && !d.textContent.trim();
   const kept = out.filter((d, i) => {
     const m = /^([☐☑])\s+(.*)$/.exec(d.textContent.trim());
@@ -1352,7 +1379,7 @@ function syncPull(msg) {
     const tasks = [...box.children].filter(l => l.classList.contains("t"));
     const checks = [];
     box.innerHTML = "";
-    notesToLines(msg.notes, checks).forEach(l => box.appendChild(l));
+    notesToLines(msg.notes, checks, msg.checks).forEach(l => box.appendChild(l));
     const norm = x => x.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase(); // Notes sends accents decomposed
     checks.forEach(c => {
       const l = tasks.find(t => !t._seen && (norm(t.textContent) === norm(c.text) || norm(taskText(t)) === norm(c.text)));

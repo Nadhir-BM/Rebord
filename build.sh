@@ -43,5 +43,12 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </dict></plist>
 PLIST
 
-codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || true
+# A fixed identity ("Rebord Signing", made once on this Mac) keeps macOS permissions (Accessibility…)
+# from one build to the next; without it, ad-hoc signing (each build looks like a new app to macOS).
+SIGN_ID="${SIGN_ID:-$(security find-identity -p codesigning 2>/dev/null | awk '/"Rebord Signing"/ {print $2; exit}')}"
+if [ -n "$SIGN_ID" ]; then
+  codesign --force --deep --sign "$SIGN_ID" "$APP" >/dev/null 2>&1 || codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || true
+else
+  codesign --force --deep --sign - "$APP" >/dev/null 2>&1 || true
+fi
 echo "Built $(pwd)/$APP"
