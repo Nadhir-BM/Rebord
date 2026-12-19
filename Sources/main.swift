@@ -277,6 +277,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     let dictation = Dictation()
     let phone = NotesSyncManager()
     let myLaunch = MyLaunchLink()
+    let widgets = MyLaunchWidgets()
     let updates = GitHubUpdateManager.shared
     let updateWindow = UpdateWindowController()
     let onboarding = OnboardingManager()
@@ -299,6 +300,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         buildStatusItem()
         phone.js = { [weak self] code in self?.js(code) }
         myLaunch.onText = { [weak self] text, rejected in self?.sendMyLaunch(text, rejected: rejected) }
+        widgets.onActions = { [weak self] in self?.runWidgetActions($0) }
         LocalizationManager.shared.onChange = { [weak self] in self?.languageChanged() }
         updates.onChange = { [weak self] in self?.pushStateToSettings() }
         updates.onAvailable = { [weak self] in guard let self else { return }; self.updateWindow.show(self.updates) }
@@ -404,6 +406,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             web.evaluateJavaScript("R.boot(\(st), \(DefaultSettingsManager.json))", completionHandler: nil)
             sendMyLaunch(myLaunch.text, rejected: false)   // what was written in the widget while Rebord was closed
             myLaunch.start()
+            widgets.start()
             placePanel()
         } else if webView === settingsWeb {
             webView.evaluateJavaScript(LocalizationManager.shared.webScript, completionHandler: nil)
@@ -465,6 +468,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             if let id = body["id"] as? String, let n = body["notes"] as? String { phone.seen(id, notes: n) }
         case "myLaunchWrite":
             if let t = body["text"] as? String { myLaunch.write(t, was: body["was"] as? String ?? "") }
+        case "widgetNotes":
+            widgets.publish(myLaunch.installed ? body["json"] as? String : nil)
         case "syncForget":
             if let id = body["id"] as? String { phone.forget(id) }
         case "tourRects":
@@ -509,6 +514,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
 
     func sendMyLaunch(_ text: String?, rejected: Bool) {
         js("R.myLaunch(\(myLaunch.installed), \(text.map(jsString) ?? "null"), \(rejected))")
+    }
+
+    /// Ticks, new tasks and "open this note" coming from MyLaunch's widgets.
+    func runWidgetActions(_ actions: [[String: Any]]) {
+        if hiddenAll, actions.contains(where: { ["open", "new"].contains($0["op"] as? String ?? "") }) { toggleHideAll() }
+        forward(["type": "widgetActions", "actions": actions])
     }
 
     func forward(_ cmd: Any) {

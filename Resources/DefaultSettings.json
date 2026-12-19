@@ -4,6 +4,7 @@
   "hideNames": true,
   "lang": "system",
   "menuBar": true,
+  "myLaunchWidgets": true,
   "open": "click",
   "pos": 100,
   "screen": 0,

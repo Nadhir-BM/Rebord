@@ -5,6 +5,7 @@
 // change. Only the sticky you pick is shared (nothing by default): that copy is not encrypted.
 
 import AppKit
+import CryptoKit
 
 final class MyLaunchLink: NSObject {
     static let bundleID = "me.myLaunch"
@@ -41,4 +42,66 @@ final class MyLaunchLink: NSObject {
     }
 
     deinit { if watching { defaults?.removeObserver(self, forKeyPath: Self.key) } }
+}
+
+/// Feeds MyLaunch's Rebord widgets (one note, every task, all the notes).
+///
+/// Rebord stays the only owner of the notes. It leaves a copy for the widgets in mylaunch.sealed, locked with
+/// the same key as the notes, and MyLaunch asks for changes (tick, add, open) with small sealed files in
+/// mylaunch-inbox. The system notifications only say "look again": they never carry any text.
+final class MyLaunchWidgets {
+    static let changed = Notification.Name("app.rebord.widgets.changed")
+    static let request = Notification.Name("app.rebord.widgets.request")
+
+    /// What a widget asked for, oldest first.
+    var onActions: (([[String: Any]]) -> Void)?
+    private let queue = DispatchQueue(label: "app.rebord.widgets", qos: .utility)
+    private var last: String?          // only used on `queue`
+    private let file = Vault.dir.appendingPathComponent("mylaunch.sealed")
+    private let inbox = Vault.dir.appendingPathComponent("mylaunch-inbox", isDirectory: true)
+
+    func start() {
+        DistributedNotificationCenter.default().addObserver(forName: Self.request, object: nil, queue: .main) { [weak self] _ in self?.readInbox() }
+        readInbox()
+    }
+
+    /// nil: nothing is shared any more.
+    func publish(_ json: String?) {
+        let key = Vault.key()
+        queue.async { [self] in
+            let there = FileManager.default.fileExists(atPath: file.path)
+            guard let json, let data = json.data(using: .utf8) else {
+                last = nil
+                if there { try? FileManager.default.removeItem(at: file); tell() }
+                return
+            }
+            guard json != last || !there, let sealed = try? AES.GCM.seal(data, using: key).combined else { return }
+            do {
+                try sealed.write(to: file, options: .atomic)
+                try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
+                last = json
+                tell()
+            } catch { NSLog("Rebord: widgets not written: \(error)") }
+        }
+    }
+
+    private func tell() {
+        DistributedNotificationCenter.default().postNotificationName(Self.changed, object: nil, userInfo: nil, deliverImmediately: true)
+    }
+
+    private func readInbox() {
+        let key = Vault.key()
+        queue.async { [self] in
+            let files = ((try? FileManager.default.contentsOfDirectory(at: inbox, includingPropertiesForKeys: nil)) ?? [])
+                .filter { $0.pathExtension == "sealed" }.sorted { $0.lastPathComponent < $1.lastPathComponent }
+            var actions: [[String: Any]] = []
+            for f in files {
+                // a file we can't open wasn't written by MyLaunch: ignored
+                if let c = try? Data(contentsOf: f), let box = try? AES.GCM.SealedBox(combined: c), let d = try? AES.GCM.open(box, using: key),
+                   let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] { actions.append(o) }
+                try? FileManager.default.removeItem(at: f)
+            }
+            if !actions.isEmpty { DispatchQueue.main.async { self.onActions?(actions) } }
+        }
+    }
 }

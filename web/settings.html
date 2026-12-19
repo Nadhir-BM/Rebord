@@ -218,7 +218,9 @@ function render() {
       "</div>";
   } else if (section === "mylaunch") {
     const ml = (ST.mylaunch || {}).id || "";
-    h = head("MyLaunch", "One sticky, also in the Quick Note widget of MyLaunch. Write in either one, the other follows at once.") + '<div class="group">' +
+    h = head("MyLaunch", "Your notes in MyLaunch, always up to date on both sides.") + '<div class="group">' +
+      row("side", "Show my notes in MyLaunch's widgets", "One note, all your tasks, or every note: add them from MyLaunch's widget gallery, under Rebord. The copy they read is encrypted like your notes.", tog("myLaunchWidgets", s.myLaunchWidgets !== false)) +
+      `</div><div class="sub">${t("One sticky, also in the Quick Note widget of MyLaunch. Write in either one, the other follows at once.")}</div><div class="group">` +
       (ST.stickies || []).filter(n => !n.ro).map(n => `<div class="arch" style="--c:${esc(n.c)}"><i></i><div class="tx"><b>${esc(n.name)}</b><span>${n.id === ml ? t("In MyLaunch's Quick Note") : t("Only in Rebord")}</span></div><button class="tog ${n.id === ml ? "on" : ""}" data-mlpick="${esc(n.id)}"></button></div>`).join("") + "</div>" +
       `<div class="help"><p>${t("<b>Not in MyLaunch yet?</b> Add the Quick Note widget from MyLaunch's widget gallery.")}</p>
        <p>${t("<b>What you see there.</b> The widget shows plain text: tasks are ☐ and ☑. Start a line with ☐ or [] to add a task. Photos and bold stay in Rebord.")}</p>

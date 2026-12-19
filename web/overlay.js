@@ -19,7 +19,7 @@ const L = 38, GAP = 12;
 const DEFAULT_SETTINGS = {
   // last-resort copy of Resources/DefaultSettings.json (the app hands the real one to R.boot)
   side: "right", pos: 100, open: "click", hideNames: true, size: 1, font: 0, theme: "dark", sync: { on: true, exclude: [] }, syncInterval: 30, menuBar: true,
-  hideFromCapture: false, screen: 0, voiceLang: "", lang: "system",
+  myLaunchWidgets: true, hideFromCapture: false, screen: 0, voiceLang: "", lang: "system",
   shortcuts: { open: { key: 45, mods: 6144, label: "⌃⌥N" }, hide: { key: 4, mods: 6144, label: "⌃⌥H" }, voice: { key: 49, mods: 6144, label: "⌃⌥Space" } }
 };
 const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
@@ -69,7 +69,7 @@ function boot(state, defaults) {
 }
 let saveT = null;
 function save() { clearTimeout(saveT); saveT = setTimeout(saveNow, 250); }
-function saveNow() { clearTimeout(saveT); mlPush(); post({ type: "save", state: JSON.stringify(S) }); schedulePush(); }
+function saveNow() { clearTimeout(saveT); mlPush(); wgPush(); post({ type: "save", state: JSON.stringify(S) }); schedulePush(); }
 
 const curS = () => S.stickies[cur];
 function isDue(s) { const now = Date.now(); return (s.dues || []).some(t => t <= now); }
@@ -1666,6 +1666,58 @@ function mlLink(id) {
 }
 
 /* ───────────────────────── sync now button ───────────────────────── */
+/* ───────────────────────── MyLaunch's Rebord widgets ─────────────────────────
+   The widgets show a copy of the notes (the Mac app seals it); ticks, new tasks and "open" come back here. */
+const wgSeen = new Map();          // note id -> { html, lines }: only the notes that changed are read again
+let wgLast = null;
+function wgLines(s) {
+  const hit = wgSeen.get(s.id);
+  if (hit && hit.html === s.html) return hit.lines;
+  const box = document.createElement("template"); // inert: reading a note never loads its photos
+  box.innerHTML = s.html || "";
+  const isOpen = cur >= 0 && curS() === s;
+  if (!s.ro && !isOpen && [...box.content.children].some(l => l.matches("div.t:not([data-lid])"))) {
+    const d = mlBox(s); ensureLids(d); s.html = d.innerHTML; box.innerHTML = s.html;   // a tick needs to name its line
+  }
+  const lines = mlLines(box.content).map(({ el }) => {
+    const kind = el.classList.contains("t") ? "t" : el.classList.contains("b") ? (el.dataset.n ? "n" : "b") : "";
+    const o = { kind, text: mlClean(el.textContent).replace(/\s+/g, " ").trim() };
+    if (kind === "t") { o.id = el.dataset.lid || ""; o.done = !!el.dataset.done; if (el.dataset.at) o.at = +el.dataset.at; }
+    return o;
+  }).filter(o => o.text);
+  wgSeen.set(s.id, { html: s.html, lines });
+  return lines;
+}
+function wgPush() {
+  if (!S) return;
+  const on = S.settings.myLaunchWidgets !== false;
+  const json = on ? JSON.stringify({ v: 1, notes: S.stickies.map(s => ({ id: s.id, name: s.name, color: s.c, ro: !!s.ro, updated: s.updated || 0, lines: wgLines(s) })) }) : null;
+  if (json === wgLast && json !== null) return;
+  wgLast = json;
+  post({ type: "widgetNotes", json });
+}
+function wgAction(a) {
+  if (a.op === "new") { addSticky(); return; }
+  const i = S.stickies.findIndex(x => x.id === a.note), s = S.stickies[i];
+  if (!s) return;
+  if (a.op === "open") { open(i, "sticky", !s.ro); return; }
+  if (s.ro) return;                               // Apple Notes shown with #rebord are never changed
+  if (cur === i) flushBody();
+  const box = mlBox(s);
+  if (a.op === "toggle") {
+    const l = [...box.children].find(x => x.classList.contains("t") && x.dataset.lid === a.line);
+    if (!l || !!l.dataset.done === !!a.done) return;
+    if (a.done) l.dataset.done = "1"; else delete l.dataset.done;
+  } else if (a.op === "add") {
+    const text = String(a.text || "").replace(/\s+/g, " ").trim().slice(0, 500);
+    if (!text) return;
+    const last = box.lastElementChild;            // the empty line a note ends with is reused
+    const el = last && !last.querySelector("img") && !last.textContent.trim() ? last : box.appendChild(document.createElement("div"));
+    mlSetLine(el, { cls: "t", done: false, text });
+  } else return;
+  mlStore(s, box); save(); layout();
+}
+
 let syncInfo = { on: false, syncing: false, error: "" }, syncDoneT = null;
 function drawSyncButton() {
   const b = $("bSync");
@@ -1782,6 +1834,7 @@ window.R = {
         reportRects(true); break;
       case "newSticky": addSticky(); break;
       case "linkMyLaunch": mlLink(c.id); break;
+      case "widgetActions": (c.actions || []).forEach(wgAction); break;
       case "unignoreNotes": S.ignoredNotes = []; save(); post({ type: "syncNow" }); break;
       case "tour": tour(c.step); break;
       case "resetSettings":
