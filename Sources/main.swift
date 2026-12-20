@@ -278,6 +278,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
     let phone = NotesSyncManager()
     let myLaunch = MyLaunchLink()
     let widgets = MyLaunchWidgets()
+    private var widgetJSON: String?    // the last copy of the notes made for the widgets
     let updates = GitHubUpdateManager.shared
     let updateWindow = UpdateWindowController()
     let onboarding = OnboardingManager()
@@ -315,6 +316,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             DispatchQueue.main.asyncAfter(deadline: .now() + t) { [weak self] in self?.showSettings(section: "general") }
         }
         onboarding.prepare = { [weak self] kind in self?.js("R.command({type:'tour',step:'\(kind.rawValue)'})") }
+        onboarding.hasMyLaunch = { [weak self] in self?.myLaunch.installed ?? false }
+        onboarding.openMyLaunch = { [weak self] in self?.openMyLaunch(note: nil) }
         onboarding.onClose = { [weak self] in self?.js("R.command({type:'tour',step:'end'})") }
         phone.onStatus = { [weak self] in
             guard let self else { return }
@@ -407,6 +410,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
             sendMyLaunch(myLaunch.text, rejected: false)   // what was written in the widget while Rebord was closed
             myLaunch.start()
             widgets.start()
+            watchMyLaunch()
             placePanel()
         } else if webView === settingsWeb {
             webView.evaluateJavaScript(LocalizationManager.shared.webScript, completionHandler: nil)
@@ -469,7 +473,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         case "myLaunchWrite":
             if let t = body["text"] as? String { myLaunch.write(t, was: body["was"] as? String ?? "") }
         case "widgetNotes":
-            widgets.publish(myLaunch.installed ? body["json"] as? String : nil)
+            widgetJSON = body["json"] as? String
+            widgets.publish(myLaunch.installed ? widgetJSON : nil)
+        case "openMyLaunch":
+            openMyLaunch(note: body["note"] as? String)
         case "syncForget":
             if let id = body["id"] as? String { phone.forget(id) }
         case "tourRects":
@@ -509,6 +516,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKScriptMessageHandler
         case "openAtLogin":
             setLogin(body["on"] as? Bool ?? false)
         default: break
+        }
+    }
+
+    func openMyLaunch(note: String?) {
+        if myLaunch.installed { forward(["type": "widgetActions", "actions": [["op": "link"]]]) }
+        settingsWindow?.orderOut(nil)
+        myLaunch.openGallery(note: note)
+    }
+
+    /// MyLaunch installed while Rebord was running: its widgets get the notes without any click.
+    func watchMyLaunch() {
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didLaunchApplicationNotification, object: nil, queue: .main) { [weak self] n in
+            guard let self, self.ready,
+                  (n.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier == MyLaunchLink.bundleID else { return }
+            self.sendMyLaunch(self.myLaunch.text, rejected: false)
+            self.widgets.publish(self.widgetJSON)
+            self.pushStateToSettings()
         }
     }
 

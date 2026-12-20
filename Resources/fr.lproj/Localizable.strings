@@ -324,6 +324,22 @@
 "%@ done" = "%@ faites";
 
 /* MyLaunch */
+"Make it a MyLaunch widget…" = "En faire un widget MyLaunch…";
+"Our launcher for Mac: all your apps, and your Rebord notes, on one screen." = "Notre lanceur pour Mac : toutes vos apps, et vos notes Rebord, sur un seul écran.";
+"Your notes as widgets" = "Vos notes en widgets";
+"One note, all your tasks, or every note, in six designs. Tick a task there and it's ticked here." = "Une note, toutes vos tâches ou toutes vos notes, en six designs. Une tâche cochée là-bas l'est aussi ici.";
+"Open it with a pinch" = "Ouvrez-le d'un pincement";
+"Three fingers on the trackpad, or a shortcut: your apps, folders and widgets appear." = "Trois doigts sur le trackpad, ou un raccourci : vos apps, dossiers et widgets apparaissent.";
+"Once MyLaunch is installed, your notes link by themselves." = "Une fois MyLaunch installé, vos notes se relient toutes seules.";
+"Get MyLaunch" = "Télécharger MyLaunch";
+"Pick a design and a note: MyLaunch opens its gallery on Rebord." = "Choisissez un design et une note : MyLaunch ouvre sa galerie sur Rebord.";
+"Choose a widget" = "Choisir un widget";
+"OUR OTHER APP" = "NOTRE AUTRE APP";
+"Your notes in MyLaunch" = "Vos notes dans MyLaunch";
+"MyLaunch shows all your apps on one screen, opened with a three-finger pinch. Your Rebord notes live there too, as widgets: tick a task in one app and it's ticked in the other." = "MyLaunch affiche toutes vos apps sur un écran, ouvert d'un pincement à trois doigts. Vos notes Rebord y vivent aussi, en widgets : une tâche cochée dans une app l'est dans l'autre.";
+"Later: Settings → MyLaunch." = "Plus tard : Réglages → MyLaunch.";
+"Book the train" = "Réserver le train";
+"Buy coffee" = "Acheter du café";
 "Show in MyLaunch" = "Afficher dans MyLaunch";
 "No longer in MyLaunch" = "N'est plus dans MyLaunch";
 "Shown in MyLaunch's Quick Note" = "Affichée dans la Note Rapide de MyLaunch";

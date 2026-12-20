@@ -10,7 +10,7 @@ import SwiftUI
 // MARK: - Steps
 
 struct TourStep: Identifiable, Equatable {
-    enum Kind: String { case intro, tabs, names, note, tasks, voice, move, phone, finish }
+    enum Kind: String { case intro, tabs, names, note, tasks, voice, move, phone, mylaunch, finish }
     let kind: Kind
     let tag: String
     let title: String
@@ -18,7 +18,7 @@ struct TourStep: Identifiable, Equatable {
     let hint: String
     let gesture: String
     var id: String { kind.rawValue }
-    var isCard: Bool { kind == .intro || kind == .phone || kind == .finish }
+    var isCard: Bool { kind == .intro || kind == .phone || kind == .mylaunch || kind == .finish }
 
     static var all: [TourStep] { [
         TourStep(kind: .intro, tag: L("WELCOME"), title: L("Notes on the edge of your screen"),
@@ -45,6 +45,9 @@ struct TourStep: Identifiable, Equatable {
         TourStep(kind: .phone, tag: L("IPHONE & NOTES"), title: L("Your notes on your iPhone too"),
                  description: L("Turn on iPhone sync: your writing goes to Apple Notes and your tasks to Reminders, both ways. Notes tagged #rebord in Apple Notes appear on the side."),
                  hint: L("Settings → iPhone sync."), gesture: ""),
+        TourStep(kind: .mylaunch, tag: L("OUR OTHER APP"), title: L("Your notes in MyLaunch"),
+                 description: L("MyLaunch shows all your apps on one screen, opened with a three-finger pinch. Your Rebord notes live there too, as widgets: tick a task in one app and it's ticked in the other."),
+                 hint: L("Later: Settings → MyLaunch."), gesture: ""),
         TourStep(kind: .finish, tag: L("ALL SET"), title: L("You're ready"),
                  description: L("Your tabs are waiting on the side of the screen. You can see this tutorial again from Settings → Help."),
                  hint: "", gesture: ""),
@@ -97,6 +100,8 @@ private let tourNavy = Color(red: 14/255, green: 18/255, blue: 32/255)
 struct RebordTutorialView: View {
     @ObservedObject var model: TourModel
     let prepare: (TourStep.Kind) -> Void
+    let hasMyLaunch: Bool
+    let openMyLaunch: () -> Void
     let onDismiss: () -> Void
 
     private let steps = TourStep.all
@@ -120,7 +125,7 @@ struct RebordTutorialView: View {
         case .note: return r("card", pad: 8).map { ($0, 22) }
         case .tasks: return r("tools", pad: 8).map { ($0, 12) }
         case .voice: return r("mic", pad: 12).map { ($0, 40) }
-        case .intro, .phone, .finish: return nil
+        case .intro, .phone, .mylaunch, .finish: return nil
         }
     }
 
@@ -268,6 +273,14 @@ struct RebordTutorialView: View {
             if !step.hint.isEmpty {
                 Text(step.hint).font(.system(size: 11.5, weight: .medium)).foregroundStyle(.white.opacity(0.54))
             }
+            if step.kind == .mylaunch {
+                MyLaunchScene()
+                // the tour covers the screen: it closes before MyLaunch, or its page, opens
+                Button { finish(then: openMyLaunch) } label: {
+                    secondaryLabel(hasMyLaunch ? L("Choose a widget") : L("Get MyLaunch"))
+                }
+                .buttonStyle(MotionButtonStyle())
+            }
             HStack(spacing: 8) {
                 if !isFirst {
                     Button { go(to: currentStepIndex - 1) } label: { secondaryLabel(L("← Back")) }.buttonStyle(MotionButtonStyle())
@@ -380,10 +393,10 @@ struct RebordTutorialView: View {
     }
 
     /// End: the light closes on itself, everything fades (DualStream's dismiss), then the window goes.
-    private func finish() {
+    private func finish(then next: (() -> Void)? = nil) {
         transitionTask?.cancel()
         withAnimation(reduceMotion ? .easeOut(duration: 0.15) : Motion.Tutorial.move) { leaving = true }
-        DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0.16 : 0.45)) { onDismiss() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0.16 : 0.45)) { onDismiss(); next?() }
     }
 
     // MARK: placement (MyLaunch's computeFloatingPlacement)
@@ -446,6 +459,49 @@ private struct TabsMark: View {
     }
 }
 
+/// MyLaunch's grid in small: apps, and a Rebord note among them whose task gets ticked.
+private struct MyLaunchScene: View {
+    @State private var ticked = false
+    private let apps: [Color] = [Color(red: 0.29, green: 0.608, blue: 0.941), Color(red: 0.298, green: 0.78, blue: 0.478),
+                                 Color(red: 0.941, green: 0.478, blue: 0.333), Color(red: 0.647, green: 0.498, blue: 0.941)]
+    private let ink = Color(red: 0.13, green: 0.11, blue: 0.08)
+
+    var body: some View {
+        HStack(spacing: 10) {
+            column(0, 1)
+            VStack(alignment: .leading, spacing: 7) {
+                line(L("Book the train"), done: ticked)
+                line(L("Buy coffee"), done: false)
+            }
+            .padding(.horizontal, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: 78)
+            .background(Color(red: 0.955, green: 0.765, blue: 0.40), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+            column(2, 3)
+        }
+        .padding(12)
+        .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .accessibilityHidden(true)
+        .onAppear { withAnimation(Motion.reduceMotion ? nil : Motion.spring.delay(1.1)) { ticked = true } }
+    }
+
+    private func column(_ a: Int, _ b: Int) -> some View {
+        VStack(spacing: 10) {
+            ForEach([a, b], id: \.self) { i in
+                RoundedRectangle(cornerRadius: 9, style: .continuous).fill(apps[i].gradient).frame(width: 34, height: 34)
+            }
+        }
+    }
+
+    private func line(_ text: String, done: Bool) -> some View {
+        HStack(spacing: 7) {
+            Image(systemName: done ? "checkmark.circle.fill" : "circle").font(.system(size: 13, weight: .medium))
+            Text(text).font(.system(size: 12.5, weight: .medium, design: .rounded)).strikethrough(done).opacity(done ? 0.6 : 1)
+        }
+        .foregroundStyle(ink)
+    }
+}
+
 // MARK: - Window and state
 
 final class OnboardingManager {
@@ -455,6 +511,8 @@ final class OnboardingManager {
     let model = TourModel()
     var prepare: (TourStep.Kind) -> Void = { _ in }
     var onClose: () -> Void = {}
+    var hasMyLaunch: () -> Bool = { false }
+    var openMyLaunch: () -> Void = {}
 
     var isDone: Bool { UserDefaults.standard.bool(forKey: Self.doneKey) }
     var isShowing: Bool { panel != nil }
@@ -468,7 +526,8 @@ final class OnboardingManager {
         p.hasShadow = false
         p.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        p.contentView = NSHostingView(rootView: RebordTutorialView(model: model, prepare: { [weak self] k in self?.prepare(k) }) { [weak self] in
+        p.contentView = NSHostingView(rootView: RebordTutorialView(model: model, prepare: { [weak self] k in self?.prepare(k) },
+                                                                  hasMyLaunch: hasMyLaunch(), openMyLaunch: { [weak self] in self?.openMyLaunch() }) { [weak self] in
             self?.close()
         })
         p.setFrame(frame, display: true)

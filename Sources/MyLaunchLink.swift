@@ -17,6 +17,28 @@ final class MyLaunchLink: NSObject {
     private var watching = false
 
     var installed: Bool { NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.bundleID) != nil }
+    static let downloadURL = URL(string: "https://github.com/Nadhir-BM/LaunchPad-Releases/releases/latest")!
+
+    /// Opens MyLaunch's widget gallery on Rebord, with this note ready to be picked; its download page if
+    /// MyLaunch isn't here. A version too old to know the link simply opens.
+    func openGallery(note: String?) {
+        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.bundleID) else {
+            NSWorkspace.shared.open(Self.downloadURL); return
+        }
+        var link = URLComponents()
+        link.scheme = "mylaunch"
+        link.host = "rebord"
+        if let note { link.queryItems = [URLQueryItem(name: "note", value: note)] }
+        let schemes = (Bundle(url: app)?.infoDictionary?["CFBundleURLTypes"] as? [[String: Any]] ?? [])
+            .flatMap { $0["CFBundleURLSchemes"] as? [String] ?? [] }
+        let config = NSWorkspace.OpenConfiguration()
+        if let url = link.url, schemes.contains("mylaunch") {
+            NSWorkspace.shared.open([url], withApplicationAt: app, configuration: config)
+        } else {
+            NSWorkspace.shared.openApplication(at: app, configuration: config)
+        }
+    }
+
     var text: String? { defaults?.string(forKey: Self.key) }
 
     func start() {

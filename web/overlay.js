@@ -973,6 +973,7 @@ $("bGear").addEventListener("click", e => openPop("popGear", e.currentTarget, el
     <button class="opt" data-a="archived">${t("Archived notes")}</button>
     <button class="opt" data-a="iphone">${t("iPhone sync")}</button>
     ${mlInstalled && !curS().ro ? `<button class="opt" data-a="mylaunch">${t("Show in MyLaunch")}${S.mylaunch && S.mylaunch.id === curS().id ? "<kbd>✓</kbd>" : ""}</button>` : ""}
+    ${mlInstalled ? `<button class="opt" data-a="mlwidget">${t("Make it a MyLaunch widget…")}</button>` : ""}
     <hr>
     <button class="opt" data-a="new">${t("New sticky")}<kbd>⌘N</kbd></button>
     <button class="opt" data-a="pin">${curS().pinned ? t("Unpin") : t("Pin it open")}</button>
@@ -986,6 +987,7 @@ $("bGear").addEventListener("click", e => openPop("popGear", e.currentTarget, el
     // Settings opened from a note: the note closes first (even pinned), so the two never sit together
     if (toSettings) { closeCard(); post({ type: "openSettings", section: toSettings }); }
     else if (a === "mylaunch") { const on = S.mylaunch && S.mylaunch.id === curS().id; mlLink(on ? "" : curS().id); toast(on ? t("No longer in MyLaunch") : t("Shown in MyLaunch's Quick Note")); }
+    else if (a === "mlwidget") { const id = curS().id; closeCard(); post({ type: "openMyLaunch", note: id }); }
     else if (a === "new") addSticky();
     else if (a === "pin") $("bPin").click();
     else if (a === "hide") post({ type: "hideAll" });
@@ -1691,6 +1693,7 @@ function wgLines(s) {
 function wgPush() {
   if (!S) return;
   const on = S.settings.myLaunchWidgets !== false;
+  if (wgSeen.size > S.stickies.length) { const ids = new Set(S.stickies.map(s => s.id)); for (const id of wgSeen.keys()) if (!ids.has(id)) wgSeen.delete(id); }
   const json = on ? JSON.stringify({ v: 1, notes: S.stickies.map(s => ({ id: s.id, name: s.name, color: s.c, ro: !!s.ro, updated: s.updated || 0, lines: wgLines(s) })) }) : null;
   if (json === wgLast && json !== null) return;
   wgLast = json;
@@ -1698,6 +1701,11 @@ function wgPush() {
 }
 function wgAction(a) {
   if (a.op === "new") { addSticky(); return; }
+  if (a.op === "link") {                          // "Link Rebord" in MyLaunch, or a widget chosen from here
+    wgLast = null;
+    if (S.settings.myLaunchWidgets === false) setSetting("myLaunchWidgets", true);
+    wgPush(); return;
+  }
   const i = S.stickies.findIndex(x => x.id === a.note), s = S.stickies[i];
   if (!s) return;
   if (a.op === "open") { open(i, "sticky", !s.ro); return; }
